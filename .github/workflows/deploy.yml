@@ -5,7 +5,7 @@ on:
     branches: ["main"]
   workflow_dispatch:
   schedule:
-    - cron: "15 2 * * *"
+    - cron: "45 2 * * *"
 
 permissions:
   contents: write
@@ -16,7 +16,6 @@ concurrency:
 
 env:
   MARMOO_DATA_URL: https://script.google.com/macros/s/AKfycbzglLMWDMZRc1NAzWi_Lluo1O69XAVURkNf8mWn_c6XRzlkvzXQkL8nCoumMG6Z_dAB/exec
-  MARMOO_SALES_DATA_URL: https://script.google.com/macros/s/AKfycbz-ptK7zk4cVFNwCkjUhghPYlVCORiqyafmGtI9dvxqCOJIGV4K12dlhZq4OlaIO0yyzQ/exec
   MARMOO_REVIEWS_API_URL: https://script.google.com/macros/s/AKfycbx7oCTUXwRGY1EqnVBsDfSDDI5Zr1-D1K-Cy9NK1altm5a9MOezTpr828m7KkgoC3Hj/exec
   MARMOO_BI_SPREADSHEET_ID: 1EhKZ6oP95aXe3GL4iIDfGd5NmYbQPKIHat4Sml76TKo
 
@@ -60,51 +59,29 @@ jobs:
             printf '{"general":[],"dishes":[]}' > public/data.json
           fi
 
-      - name: Fetch and validate Sales BI snapshot
+      - name: Load verified Marmoo Syrve Sales snapshot
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p public tmp
-          CACHE_BUST="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$(date +%s)"
-          TEMP_FILE="tmp/sales-data.json"
-
-          echo "Downloading Sales BI snapshot..."
-          curl --fail --location --silent --show-error \
-            --retry 3 --retry-delay 5 --max-time 120 \
-            "${MARMOO_SALES_DATA_URL}?_=${CACHE_BUST}" \
-            --output "$TEMP_FILE"
-
-          node - "$TEMP_FILE" <<'NODE'
-          const fs = require('fs');
-          const raw = fs.readFileSync(process.argv[2], 'utf8').trim();
-
-          if (!raw) throw new Error('Sales API returned an empty response');
-          if (raw.startsWith('<!DOCTYPE') || raw.startsWith('<html') || raw.startsWith('<')) {
-            throw new Error('Sales API returned HTML instead of JSON');
-          }
-
-          const p = JSON.parse(raw);
-          if (Number(p.schemaVersion) !== 2) {
-            throw new Error(`Sales API schema mismatch: expected 2, got ${p.schemaVersion}`);
-          }
-
-          const requiredArrays = ['daily', 'channels', 'channelsDaily', 'products', 'productsDaily'];
-          for (const key of requiredArrays) {
-            if (!Array.isArray(p[key])) throw new Error(`Sales API payload is missing ${key}[]`);
-          }
-
-          if (!p.daily.length || !p.channelsDaily.length || !p.productsDaily.length) {
-            throw new Error(
-              `Sales API returned no business data: daily=${p.daily.length}, channelsDaily=${p.channelsDaily.length}, productsDaily=${p.productsDaily.length}. Refusing to overwrite the last good BI snapshot.`
-            );
-          }
-
-          console.log(
-            `Sales BI OK: daily=${p.daily.length}, channels=${p.channels.length}, channelsDaily=${p.channelsDaily.length}, products=${p.products.length}, productsDaily=${p.productsDaily.length}`
-          );
-          NODE
-
-          mv "$TEMP_FILE" public/sales-data.json
+          # Snapshot producer is the only writer to this data-only branch.
+          # Fetch the commit once so its checksum and dataset cannot come from different runs.
+          git fetch --no-tags --depth=1 origin refs/heads/data/marmoo-syrve-sales
+          SNAPSHOT_SHA="$(git rev-parse FETCH_HEAD)"
+          git show "${SNAPSHOT_SHA}:sales-data.json.gz" > tmp/sales-data.json.gz
+          git show "${SNAPSHOT_SHA}:sales-data.sha256" > tmp/sales-data.sha256
+          gzip -dc tmp/sales-data.json.gz > tmp/sales-data.json
+          EXPECTED="$(tr -d '\r\n' < tmp/sales-data.sha256)"
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
+          echo "$EXPECTED  tmp/sales-data.json" | sha256sum --check --status
+          CLOSED_KYIV="$(TZ=Europe/Kyiv date -d yesterday +%F)"
+          SNAPSHOT_END="$(node -e 'process.stdout.write(require("./tmp/sales-data.json").period.to)')"
+          node scripts/validate-syrve-sales-snapshot.mjs tmp/sales-data.json 2026-06-18 "$SNAPSHOT_END"
+          [[ "$SNAPSHOT_END" < "$CLOSED_KYIV" || "$SNAPSHOT_END" == "$CLOSED_KYIV" ]]
+          if [[ "$SNAPSHOT_END" != "$CLOSED_KYIV" ]]; then
+            echo "::warning::Keeping last verified Sales snapshot through $SNAPSHOT_END; expected $CLOSED_KYIV"
+          fi
+          mv tmp/sales-data.json public/sales-data.json
 
       - name: Check Reviews API
         shell: bash
