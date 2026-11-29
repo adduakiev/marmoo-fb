@@ -1,3 +1,0 @@
-MARMOO BI data refresh trigger
-2026-08-07 10:45 Europe/Kyiv
-Source updated through 2026-08-06
