@@ -29,7 +29,7 @@ async function read(key:string,refresh:boolean){
  cache.set(key,{value:pending,until:Date.now()+900000})
  return pending
 }
-export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false,ingredients=false,pnl=false,reserves=false):Promise<Data>{
+export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false,ingredients=false,pnl=false,reserves=false,traffic=false):Promise<Data>{
  const windows=blocks(last,range)
  const sources=new Set<string>()
  let done=0,index=0
@@ -38,6 +38,15 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
   while(index<windows.length){
    const {from,to}=windows[index++]
    const q='from='+from+'&to='+to
+   if(traffic){
+    const extra=await read('/api/visits?'+q,refresh).catch(()=>null)
+    if(extra?.visits?.length){
+     result.visits??=[]
+     result.visits.push(...extra.visits)
+     sources.add(extra.meta.source)
+     if(extra.meta.rechecking)sources.add('background')
+    }
+   }
    if(pnl){
     const body=await read('/api/pnl?'+q,refresh)
     if(!body.entries?.length||!body.checks?.length)throw Error('P&L')
@@ -91,6 +100,7 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
  for(let d=range.from;d<=range.to;d=shift(d,1))if(!dates.has(d))result.missing.push(d)
  return result
 }
+
 
 
 
