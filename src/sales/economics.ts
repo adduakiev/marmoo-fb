@@ -54,18 +54,18 @@ export const channel=(v:string,flag:string)=>{
  if(v==='Bolt Food')return 'Bolt'
  return v||'Без каналу'
 }
-export type Row={date:string;net:number;cost:number;channel?:string;hour?:number;category?:string;dish?:string;code?:string;unit?:string;receipt?:string;orders?:number;qty?:number;gross?:number;disc?:number;extra?:number;returns?:number;raw?:string}
-export type Expense={date:string;kind:string;name:string;value:number}
+export type Row={date:string;net:number;cost:number;channel?:string;hour?:number;category?:string;dish?:string;code?:string;unit?:string;receipt?:string;orders?:number;qty?:number;gross?:number;disc?:number;extra?:number;returns?:number;raw?:string;orderNum?:number;openTime?:string;duration?:number;delay?:number;way?:number;wait?:number;cook?:number}
+export type Expense={date:string;kind:string;name:string;value:number;glovo?:number}
 export type Data={rows:Row[];expenses:Expense[];missing:string[];origins?:string[]}
 export function unpack(p:any):Row[]{
- return p.lines.map(([id,item,net,cost,gross,disc,extra,qty,returns])=>{
-  const [,date,hour,raw,flag]=p.receipts[id]
+ return p.lines.map(([id,item,net,cost,gross,disc,extra,qty,returns,wait,cook])=>{
+  const [,date,hour,raw,flag,orderNum,openTime,duration,delay,way]=p.receipts[id]
   const [code,dish,category,unit]=p.products[item]
-  return {date,hour,raw,channel:channel(raw,flag),receipt:date+':'+id,code,dish:dish||'Без назви',category:category||'Без групи',unit,net,cost,gross,disc,extra,qty,returns}
+  return {date,hour,raw,orderNum,openTime,duration,delay,way,wait,cook,channel:channel(raw,flag),receipt:date+':'+id,code,dish:dish||'Без назви',category:category||'Без групи',unit,net,cost,gross,disc,extra,qty,returns}
  })
 }
 export function ledger(rows:any[]):Expense[]{
- return rows.map(([date,type,name,value])=>({date,name,value,kind:type==='EXPENSES'?'Витрати':/спис/i.test(name)?'Списання':/^достав/i.test(name)?'Логістика':/^себестоимость проданных товаров$/i.test(name)?'Собівартість в обліку':'Інші прямі витрати'}))
+ return rows.map(([date,type,name,value,glovo])=>({date,name,value,glovo,kind:type==='EXPENSES'?'Витрати':/спис/i.test(name)?'Списання':/^достав/i.test(name)?'Логістика':/^себестоимость проданных товаров$/i.test(name)?'Собівартість в обліку':'Інші прямі витрати'}))
 }
 export function snapshot(p:Payload,dim:string):Row[]{
  const list=dim==='channel'?p.channelsDaily:dim==='hour'?p.hourlyDaily:['dish','category'].includes(dim)?p.productsDaily:p.daily
@@ -102,3 +102,6 @@ export function filter(rows:Row[],f:typeof initial){
 export const dishKey=(x:Row,merge:boolean)=>merge?normalizeProductName(x.dish||''):(x.dish||'Без назви')+(x.code?' · '+x.code:'')
 export const dimension=(x:Row,k:string,merge=false)=>k==='weekday'?days[weekday(x.date)]:k==='hour'?String(x.hour).padStart(2,'0')+':00':k==='dish'?dishKey(x,merge):x[k]||'Без групи'
 export const within=(x:{date:string},r:Dates)=>x.date>=r.from&&x.date<=r.to
+
+
+

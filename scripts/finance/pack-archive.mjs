@@ -5,7 +5,7 @@ const check=JSON.parse(read(process.argv[2]))
 const archived={}, seen=new Set()
 let count=0,n=0
 for(let i=0;i<7;i++){
- const {expenses,...body}=JSON.parse(read('build/archive/'+i+'.json'))
+ const {expenses,...body}=JSON.parse(read((process.argv[3]||'build/archive')+'/'+i+'.json'))
  const dates=Object.keys(body.daily).sort()
  const key=dates[0]+'_'+dates.at(-1)
  const sums={},counts={}
@@ -30,3 +30,5 @@ for(let i=0;i<7;i++){
 assert.equal(seen.size,179)
 const out=JSON.stringify(archived);write('build/seeds.json',out)
 console.log({days:seen.size,count,n,size:out.length})
+
+

@@ -4,7 +4,7 @@ import {getCache,waitUntil} from '@vercel/functions'
 
 // Inject only verified, compressed blocks in the private function bundle at build time.
 const seed=/*PRIVATE_ARCHIVE*/{}
-const fixedAt='2026-12-14T14:50:00Z'
+const fixedAt='2026-12-14T17:25:47Z'
 const runtime=getCache()
 const inflight=new Map()
 const keyMaterial=process.env.SYRVE_CLIENT_SECRET
@@ -50,6 +50,7 @@ const metrics=['DishDiscountSumInt','ProductCostBase.ProductCost','DishSumInt','
 const org=process.env.MARMOO_ORGANIZATION
 const check=(v,msg)=>{if(!v) throw Error(msg)}
 const number=v=>{check(v!=null&&String(v).trim()!==''&&Number.isFinite(+v),'metric');return +v}
+const optional=v=>v==null||v===''?null:number(v)
 const safe=v=>{
  const s=String(v??'').trim()
  check(s.length<=240&&!/@|\+380[0-9]{9}/.test(s),'label')
@@ -59,11 +60,18 @@ const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&new Date(d).toJ
 const time='DateTime.DateTyped'
 async function expenses(query,from,to){
  const data=await query('TRANSACTIONS',[period(time,from,to),only('Organization',org)],
-  [time,'Organization','Account.Type','Account.Name'],['Sum.ResignedSum'])
- return data.filter(r=>['EXPENSES','COST_OF_GOODS_SOLD'].includes(r['Account.Type'])).map(r=>{
+  [time,'Organization','Account.Type','Account.Name','Contr-Account.Name','Counteragent.Name'],['Sum.ResignedSum'])
+ const groups=new Map()
+ data.filter(r=>['EXPENSES','COST_OF_GOODS_SOLD'].includes(r['Account.Type'])).forEach(r=>{
   check(r.Organization===org&&valid(r[time])&&r[time]>=from&&r[time]<=to,'ledger')
-  return [r[time],r['Account.Type'],safe(r['Account.Name']),number(r['Sum.ResignedSum'])]
+  const part=[r[time],r['Account.Type'],safe(r['Account.Name'])]
+  const k=JSON.stringify(part),value=number(r['Sum.ResignedSum'])
+  if(!groups.has(k))groups.set(k,[...part,0,0])
+  const item=groups.get(k)
+  item[3]+=value
+  if(['Account.Name','Contr-Account.Name','Counteragent.Name'].some(f=>/glovo|глово/i.test(r[f])))item[4]+=value
  })
+ return [...groups.values()]
 }
 function pack(rows,from,to){
  const keys=new Map(), products=[],orders=new Map(), lines=[],daily={}
@@ -78,11 +86,11 @@ function pack(rows,from,to){
   const [net,cost,gross,discount,extra,qty,returns,profit]=m
   const channel=safe(r.OrderType),flag=safe(r['Delivery.IsDelivery'])
   const sum=daily[d]??={net:0,cost:0,gross:0,discount:0,extra:0,qty:0,returns:0,profit:0,orders:0}
-  if(!orders.has(id)){orders.set(id,[orders.size,d,hour,channel,flag]);sum.orders++}
+  if(!orders.has(id)){orders.set(id,[orders.size,d,hour,channel,flag,optional(r.OrderNum),String(r.OpenTime??'').slice(11,16),optional(r['OrderTime.OrderLength']),optional(r['Delivery.Delay']),optional(r['Delivery.WayDuration'])]);sum.orders++}
   const receipt=orders.get(id)
   check(receipt[1]===d&&receipt[2]===hour&&receipt[3]===channel&&receipt[4]===flag,'duplicate')
   for(const [k,v] of Object.entries({net,cost,gross,discount,extra,qty,returns,profit}))sum[k]+=v
-  lines.push([receipt[0],keys.get(key),net,cost,gross,discount,extra,qty,returns])
+  lines.push([receipt[0],keys.get(key),net,cost,gross,discount,extra,qty,returns,optional(r['Cooking.GuestWaitTime.Avg']),optional(r['Cooking.CookingDuration.Avg'])])
  }
  return {daily,products,receipts:[...orders.values()],lines}
 }
@@ -90,7 +98,7 @@ function pack(rows,from,to){
 async function fresh(from,to,view){
   const query=await session()
   if(view==='expenses')return {expenses:await expenses(query,from,to)}
-  const rows=await query('SALES',filters(from,to),[...dims,'DishMeasureUnit'],metrics)
+  const rows=await query('SALES',filters(from,to),[...dims,'DishMeasureUnit','OrderNum','OpenTime','OrderTime.OrderLength','Delivery.Delay','Delivery.WayDuration'],[...metrics,'Cooking.CookingDuration.Avg','Cooking.GuestWaitTime.Avg'])
   const result=pack(rows,from,to)
   const control=await query('SALES',filters(from,to),[date,'Store.Id'],['DishDiscountSumInt','UniqOrderId','ProductCostBase.ProductCost','DiscountSum'])
   check(control.length===Object.keys(result.daily).length&&control.length>0,'coverage')
@@ -125,7 +133,7 @@ export default async function handler(req,res){
  try{
   const kind=view==='qa'?'lines':view
   const id=from+'_'+to+'_'+kind
-  const scope='marmoo:v3:'+store+':'+id
+  const scope='marmoo:v4:'+store+':'+id
   const forced=req.query.refresh==='1'
   let source='SYRVE',value
   if(!forced){
@@ -148,3 +156,6 @@ export default async function handler(req,res){
   return res.json({...body,meta})
  }catch(e){res.status(502).json({error:/^(auth|report|data|metric|label|ledger|scope|order|duplicate|coverage|checks|control)( |$)/.test(e.message)?e.message:'source'})}
 }
+
+
+

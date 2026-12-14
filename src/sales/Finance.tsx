@@ -1,3 +1,5 @@
+import ReportLab from './ReportLab'
+import {ReceiptText,Bike,ShieldAlert,Grid2X2,ShoppingBag,ChartNoAxesCombined as LossIcon,Timer} from 'lucide-react'
 import React,{useEffect,useState,useRef} from 'react'
 import {ResponsiveContainer,ComposedChart,Area,CartesianGrid,XAxis,YAxis,Tooltip,Line,Bar,ReferenceLine} from 'recharts'
 import {LayoutDashboard,ChartSpline,Waypoints,Layers3,Utensils,Clock3,CalendarDays,BadgePercent,Wallet,MessageCircle,Star,MapPin,SlidersHorizontal,Menu,X,ChevronRight,ArrowUpRight,ChevronDown,Download,RefreshCw,RotateCcw,CalendarRange,ChartNoAxesCombined,Info,ArrowLeft,ArrowRight} from 'lucide-react'
@@ -7,16 +9,19 @@ import {today,start,shift,days,weekday,monday,monthStart,monthEnd,prevMonth,span
 import {Spark,Analysts,Breakdown,ShiftTable,asset} from './FinanceWidgets'
 import './finance.css'
 import './studio.css'
-const icons={executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
+const labs=['receipts','glovo','anomalies','engineering','basket','losses','speed']
+const restricted=[...labs,'discounts','expenses']
+const headings={executive:'Аналітика',receipts:'Результат',engineering:'Меню та час',discounts:'Фінанси'}
+const icons={receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
 function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  return <>{open&&<button className="veil" onClick={close} aria-label="Закрити меню"/>}<aside className={'rail '+(open?'open':'')}>
  <div className="logo"><img src={asset('marmoo_logo.png')} alt="MARMOO"/><button onClick={close} className="mobile"><X size={19}/></button></div>
  <div className="location"><MapPin size={16}/> Олімпійська</div>
- <nav>{Object.entries(sections).map(([s,label],i)=>{
+ <nav>{Object.entries(sections).map(([s,label])=>{
  const Icon=icons[s]
  return <React.Fragment key={s}>
- {[0,3,7].includes(i)&&<small>{i===0?'Аналітика':i===3?'Меню та час':'Фінанси'}</small>}
- {!live&&i>=7?<a href={privateUrl+'?view=dashboard_'+s+params}><Icon size={17}/>{label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{label}{section===s&&<ChevronRight size={15}/>}</button>}
+ {headings[s]&&<small>{headings[s]}</small>}
+ {!live&&restricted.includes(s)?<a href={privateUrl+'?view=dashboard_'+s+params}><Icon size={17}/>{label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{label}{section===s&&<ChevronRight size={15}/>}</button>}
  </React.Fragment>})}
  <small>Гості</small>
  <a href={path+'?view=dashboard'}><MessageCircle size={17}/>Feedback BI<ArrowUpRight size={13}/></a><a href={path+'?view=dashboard_reviews'}><Star size={17}/>Відгуки<ArrowUpRight size={13}/></a></nav>
@@ -24,7 +29,7 @@ function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  </aside></>
 }
 
-const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',discounts:'Знижки',expenses:'Витрати'}
+const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',receipts:'Економіка чека',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',discounts:'Знижки',expenses:'Витрати',losses:'Втрати'}
 const dimensions={executive:'channel',sales:'date',menu:'dish',categories:'category',channels:'channel',daypart:'hour',weekday:'weekday',discounts:'category',expenses:'date'}
 const titles={channel:'Канали',dish:'Страви',category:'Групи страв',hour:'Години відкриття чека',weekday:'Дні тижня',date:'Періоди'}
 const path='https://adduakiev.github.io/marmoo-fb/'
@@ -231,7 +236,7 @@ function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,set
 
 export default function Finance({live=false,route='dashboard_executive',privateUrl=''}){
  const requested=route.replace('dashboard_','')
- const [section,setSection]=useState(Object.hasOwn(sections,requested)&&(live||!['expenses','discounts'].includes(requested))?requested:'executive')
+ const [section,setSection]=useState(Object.hasOwn(sections,requested)&&(live||!restricted.includes(requested))?requested:'executive')
  const [menu,showMenu]=useState(false)
  const [filters,showFilters]=useState(false)
  const force=useRef(false)
@@ -249,7 +254,8 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  const [f,setF]=useState(initial),[metric,setMetric]=useState<Metric>(section==='expenses'?'expense':section==='discounts'?'disc':'net')
  const [data,save]=useState<Data>(null)
  const range=chosen||(last?initialRange(last):null)
- const costs=section==='expenses'
+ const advanced=labs.includes(section)
+ const costs=['expenses','losses','anomalies','glovo'].includes(section)
  const dim=dimensions[section]
  const allowed=range&&((comparison==='week'&&span(range.from,range.to)>7)||(comparison==='month'&&monthStart(range.from)!==monthStart(range.to)))?'auto':comparison
  const prior=range?compareRange(range,allowed):null
@@ -294,7 +300,7 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  {live&&source.length>0&&<span> · {source.map(v=>({archive:'Архів',cache:'Кеш',SYRVE:'SYRVE',background:'Фонове оновлення'})[v]).join(' + ')}</span>}
  {!live&&<span> · Розрахункова собівартість</span>}</div></div>
  <div className="actions">{range&&<button aria-expanded={calendar} onClick={()=>toggleCalendar(!calendar)}><CalendarRange size={16}/>{rangeLabel(range)} <ChevronDown size={15}/></button>}
- {!costs&&<button aria-expanded={filters} onClick={()=>showFilters(!filters)}><SlidersHorizontal size={16}/>Фільтри{active?' · '+active:''}</button>}
+ {!costs&&!advanced&&<button aria-expanded={filters} onClick={()=>showFilters(!filters)}><SlidersHorizontal size={16}/>Фільтри{active?' · '+active:''}</button>}
  <button onClick={retry} aria-label="Оновити дані" title={live?'Запитати вибрані блоки повторно в SYRVE':'Оновити дані'}><RefreshCw size={16}/></button>
  {!live&&<a href={privateUrl+'?view=dashboard_'+section+params}>Деталі SYRVE ↗</a>}</div></div>
  {range&&calendar&&<div className="panel datepanel"><DatesBar range={range} set={choose} end={last} compare={allowed} setCompare={setCompare} grain={grain} setGrain={setGrain} reset={reset}/></div>}
@@ -305,8 +311,12 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  {prior&&!previous&&<p className="notice">Повної бази до 18.06.2026 немає. Показано лише вибраний період.</p>}
  {last&&last<shift(today(),-1)&&<p className="notice">Останні закриті дні ще не надійшли. Показано доступну історію.</p>}
  {error?<section className="panel empty">Не вдалося отримати або звірити дані. <button onClick={retry}>Повторити</button></section>:(!live?!raw:!data)?<section className="panel empty" role="status"><i className="pulse"/> Завантажуємо й звіряємо дані SYRVE {progress}</section>:data?.missing.length?<section className="panel empty">Відсутні дні · {data.missing.join(', ')}. Оберіть повний період або <button onClick={retry}>Оновіть звіт</button></section>:
+ advanced?<ReportLab key={section} {...{data,section,range,previous,grain,setGrain}}/>:
  <Analysis {...{data,raw,dim,section,range,previous,live,grain,setGrain,f,setF,metric,setMetric,reset,filters,drillDates:choose}}/>}
  <footer>MARMOO · Олімпійська · обліковий день SYRVE · Київ
- <a href={path+'?view=dashboard_'+(['discounts','expenses'].includes(section)?'executive':section)+'&classic=1'}>Класичний звіт та аналітика гостей ↗</a></footer>
+ <a href={path+'?view=dashboard_'+(restricted.includes(section)?'executive':section)+'&classic=1'}>Класичний звіт та аналітика гостей ↗</a></footer>
  </div></main>
 }
+
+
+

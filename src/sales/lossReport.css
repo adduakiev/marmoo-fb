@@ -1,0 +1,28 @@
+.fin .lossReport {font-variant-numeric:tabular-nums}
+.fin .lossReport .line {flex-wrap:wrap;gap:10px}
+.fin .lossReport p {font:13px/1.5 Arial,sans-serif;color:#655d61;margin:11px 0}
+.fin .lossReport .lossCards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px;margin-top:18px}
+.fin .lossReport .lossCards>div {background:#f6f5f3;padding:16px;border-radius:14px;min-width:0}
+.fin .lossReport .lossCards>div:first-child {background:#eee4e6;color:var(--wine)}
+.fin .lossReport strong {display:block;font-size:clamp(20px,1.8vw,27px);margin:8px 0;font-weight:600;letter-spacing:-.5px}
+.fin .lossReport .lossCards span, .fin .lossReport small {font:13px/1.4 Arial,sans-serif;overflow-wrap:anywhere}
+.fin .lossReport small {font-size:12px;color:#655d61}
+.fin .lossReport i {display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.fin .lossReport .lossInfo {background:#e4f2f0;padding:13px 16px;color:#245954;border-radius:12px;line-height:1.45;margin-top:14px;overflow-wrap:anywhere}
+.fin .lossReport .lossPlot {height:246px;min-width:0;font:12px Arial,sans-serif}
+.fin .lossReport .lossDetail {max-height:390px;overflow:auto}
+.fin .lossReport tbody th button,.fin .lossReport .lossReset {font-size:13px;font-weight:600;color:var(--teal);padding:5px;text-align:left;white-space:normal;line-height:1.4;border:0;border-radius:7px}
+.fin .lossReport tbody th button:hover,.fin .lossReport tbody th button[aria-pressed=true],.fin .lossReport .lossReset {background:#d8edeb}
+.fin .lossReport tbody th {white-space:normal;line-height:1.35}
+.fin .lossReport tbody th:first-child {text-align:left;min-width:170px;max-width:280px}
+.fin .lossReport .lossDetail tbody th:first-child {min-width:95px}
+.fin .lossReport .lossDetail td:nth-child(2) {white-space:normal;min-width:175px;text-align:left}
+@media (max-width:600px){
+ .fin .lossReport .lossPlot {height:210px}
+ .fin .lossReport .lossCards {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fin .lossReport .lossCards>div {padding:10px}
+ .fin .lossReport .lossCards>div:last-child:nth-child(odd) {grid-column:1/-1}
+ .fin .lossReport strong {font-size:17px;overflow-wrap:anywhere}
+ .fin .lossReport tbody th:first-child {min-width:128px;max-width:132px}
+ .fin .lossReport .seg button {padding:8px 6px}
+}
