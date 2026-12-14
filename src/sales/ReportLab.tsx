@@ -1,3 +1,4 @@
+import ProfitLoss from './ProfitLoss'
 import Ingredients from './IngredientsReport'
 import ChannelResult from './ChannelResult'
 import DishScenario from './DishScenario'
@@ -25,6 +26,7 @@ export default function ReportLab({section,data,range,previous,grain,setGrain}:P
   const pass=r=>!channel||r.channel===channel
   return [rows.filter(pass),base.filter(pass),data.expenses.filter(r=>within(r,range)),previous?data.expenses.filter(r=>within(r,previous)):[],channels] as const
  },[data,source,from,to,previous?.from,previous?.to,channel])
+ if(section==='pnl')return data.pnl?<ProfitLoss key={from+to} block={data.pnl} {...{range,previous,grain,setGrain}}/>:<p role="status">Звіряємо проводки…</p>
  if(section==='anomalies')return <Anomalies {...{rows,base,tx,prevTx,from,to}}/>
  if(section==='losses')return <LossReport {...{rows,base,tx,prevTx,grain,setGrain}}/>
  return <>
@@ -35,6 +37,7 @@ export default function ReportLab({section,data,range,previous,grain,setGrain}:P
  {section==='ingredients'?<Ingredients {...{rows,base,range,previous,grain,data}}/>:section==='purchases'?<Purchases {...{range,previous,grain}} items={data.invoices||[]}/>:section==='scenario'?<DishScenario {...{rows,base,grain}}/>:section==='contribution'?<><ChannelResult {...{rows,base,tx,prevTx,grain,from,to}}/><Settlement {...{rows,tx,from,to}}/></>:section==='speed'?<ServiceTimes {...{rows,base,grain}}/>:section==='basket'||section==='engineering'?<MenuLab rows={rows} base={base} mode={section}/>:<ReceiptReport {...{rows,base,grain,tx,from,to}} glovo={section==='glovo'}/>}
  </>
 }
+
 
 
 

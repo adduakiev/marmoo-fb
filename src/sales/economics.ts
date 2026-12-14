@@ -59,7 +59,7 @@ export const channel=(v:string,flag:string)=>{
 export type Row={family?:string;aliases?:string;variant?:string;date:string;net:number;cost:number;channel?:string;hour?:number;category?:string;dish?:string;code?:string;unit?:string;receipt?:string;orders?:number;qty?:number;gross?:number;disc?:number;extra?:number;returns?:number;raw?:string;orderNum?:number;openTime?:string;duration?:number;delay?:number;way?:number;wait?:number;cook?:number}
 export type Expense={date:string;kind:string;name:string;value:number;glovo?:number}
 export type Invoice={date:string;code:string;name:string;unit:string;category:string;qty:number;amount:number}
-export type Data={postings?:Posting[];cards?:Card[];invoices?:Invoice[];rows:Row[];expenses:Expense[];missing:string[];origins?:string[]}
+export type Data={pnl?:import('./pnl').Block;postings?:Posting[];cards?:Card[];invoices?:Invoice[];rows:Row[];expenses:Expense[];missing:string[];origins?:string[]}
 export function unpack(p:any):Row[]{
  return p.lines.map(([id,item,net,cost,gross,disc,extra,qty,returns,wait,cook])=>{
   const [,date,hour,raw,flag,orderNum,openTime,duration,delay,way]=p.receipts[id]
@@ -105,6 +105,7 @@ export function filter(rows:Row[],f:typeof initial){
 export const dishKey=(x:Row,merge:boolean)=>merge?family(x):article(x)
 export const dimension=(x:Row,k:string,merge=true)=>k==='weekday'?days[weekday(x.date)]:k==='hour'?String(x.hour).padStart(2,'0')+':00':k==='dish'?dishKey(x,merge):x[k]||'Без групи'
 export const within=(x:{date:string},r:Dates)=>x.date>=r.from&&x.date<=r.to
+
 
 
 

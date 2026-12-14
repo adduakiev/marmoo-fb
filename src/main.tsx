@@ -72,7 +72,7 @@ function RouteRoot() {
   }, []);
   // The historical reports remain available without mixing guest cohorts into current sales.
   if (route.startsWith('dashboard_') && route !== 'dashboard_reviews' && new URLSearchParams(location.search).get('classic') !== '1') {
-    return <Finance key={route} route={route} privateUrl="https://syrve-bi-qvu8089fq-adduakiev-9572s-projects.vercel.app/" />;
+    return <Finance key={route} route={route} privateUrl="https://syrve-bi-f2tpu7b6g-adduakiev-9572s-projects.vercel.app/" />;
   }
   if (route === 'dashboard_reviews') return <IntelligenceShell route={route}><ReviewManagementDashboard /></IntelligenceShell>;
   if (route === 'dashboard_categories') return <IntelligenceShell route={route}><CategoryDashboard /></IntelligenceShell>;
@@ -93,6 +93,7 @@ createRoot(document.getElementById('root')!).render(
     </FilterProvider>
   </StrictMode>
 );
+
 
 
 
