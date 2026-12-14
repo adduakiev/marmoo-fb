@@ -1,5 +1,6 @@
 import type {Payload} from './data'
-import {normalizeProductName,isServiceProduct} from './semantic'
+import {article,family,lookup} from './dishCatalog'
+import {isServiceProduct} from './semantic'
 
 export const start='2026-06-18'
 export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date())
@@ -54,7 +55,7 @@ export const channel=(v:string,flag:string)=>{
  if(v==='Bolt Food')return 'Bolt'
  return v||'Без каналу'
 }
-export type Row={date:string;net:number;cost:number;channel?:string;hour?:number;category?:string;dish?:string;code?:string;unit?:string;receipt?:string;orders?:number;qty?:number;gross?:number;disc?:number;extra?:number;returns?:number;raw?:string;orderNum?:number;openTime?:string;duration?:number;delay?:number;way?:number;wait?:number;cook?:number}
+export type Row={family?:string;aliases?:string;variant?:string;date:string;net:number;cost:number;channel?:string;hour?:number;category?:string;dish?:string;code?:string;unit?:string;receipt?:string;orders?:number;qty?:number;gross?:number;disc?:number;extra?:number;returns?:number;raw?:string;orderNum?:number;openTime?:string;duration?:number;delay?:number;way?:number;wait?:number;cook?:number}
 export type Expense={date:string;kind:string;name:string;value:number;glovo?:number}
 export type Data={rows:Row[];expenses:Expense[];missing:string[];origins?:string[]}
 export function unpack(p:any):Row[]{
@@ -94,14 +95,15 @@ export function summarize(rows:Row[],tx?:Expense[]){
  perOrder:orders?profit/orders:null,expense,expenseRate:expense!=null?rates(expense,net):null,writeoff:by('Списання'),delivery:by('Логістика'),ledgerCost:by('Собівартість в обліку')}
 }
 export type Stats=ReturnType<typeof summarize>
-export const initial={channel:'',category:'',search:'',hour:'',dow:'',dish:'',clean:false,merge:false}
+export const initial={channel:'',category:'',search:'',hour:'',dow:'',dish:'',clean:false,merge:true}
 export function filter(rows:Row[],f:typeof initial){
  const q=f.search.trim().toLocaleLowerCase('uk')
- return rows.filter(x=>(!f.channel||f.channel===x.channel)&&(!f.category||f.category===x.category)&&(!f.hour||+f.hour===x.hour)&&(!f.dow||+f.dow===weekday(x.date))&&(!f.dish||f.dish===dishKey(x,f.merge))&&(!f.clean||!isServiceProduct(x.dish||''))&&(!q||[x.dish,x.category,x.code].join(' ').toLocaleLowerCase('uk').includes(q)))
+ return rows.filter(x=>(!f.channel||f.channel===x.channel)&&(!f.category||f.category===x.category)&&(!f.hour||+f.hour===x.hour)&&(!f.dow||+f.dow===weekday(x.date))&&(!f.dish||f.dish===dishKey(x,f.merge))&&(!f.clean||!isServiceProduct(x.dish||''))&&lookup(x,q,f.merge))
 }
-export const dishKey=(x:Row,merge:boolean)=>merge?normalizeProductName(x.dish||''):(x.dish||'Без назви')+(x.code?' · '+x.code:'')
-export const dimension=(x:Row,k:string,merge=false)=>k==='weekday'?days[weekday(x.date)]:k==='hour'?String(x.hour).padStart(2,'0')+':00':k==='dish'?dishKey(x,merge):x[k]||'Без групи'
+export const dishKey=(x:Row,merge:boolean)=>merge?family(x):article(x)
+export const dimension=(x:Row,k:string,merge=true)=>k==='weekday'?days[weekday(x.date)]:k==='hour'?String(x.hour).padStart(2,'0')+':00':k==='dish'?dishKey(x,merge):x[k]||'Без групи'
 export const within=(x:{date:string},r:Dates)=>x.date>=r.from&&x.date<=r.to
+
 
 
 

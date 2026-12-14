@@ -1,7 +1,9 @@
 import React, {useMemo, useState} from 'react'
 import {ChevronDown, Download, RotateCcw} from 'lucide-react'
 import {format, group, grainLabel, rates, short, summarize, type Metric, type Row} from './economics'
-import {isServiceProduct, normalizeProductName} from './semantic'
+import {family,article,lookup} from './dishCatalog'
+import {Variants} from './DishGroups'
+import {isServiceProduct} from './semantic'
 import './menuLab.css'
 
 type Periods = {rows:Row[]; base:Row[]}
@@ -14,11 +16,7 @@ const num = (v:number|null) => format(v,'qty')
 const signed = (v:number|null, metric:Metric='net') => v==null?'—':(v>0?'+':'')+format(v,metric,true)
 const pp = (n:number|null,p:number|null) => n==null||p==null?'—':signed(n-p,'qty')+' в.п.'
 const category = (x:Row) => x.category || 'Без групи'
-const label = (x:Row) => {
- const raw=(x.dish||'Без назви').trim().replace(/^\*+/,'').replace(/\s+/g,' ')
- return /^[ДD][^\s\-–—:]/u.test(raw)?raw:normalizeProductName(raw)||raw
-}
-const sku = (x:Row) => JSON.stringify([category(x),x.unit||'',x.code||x.dish])
+const label = family
 const main = (x:Row) => /боули|тако|бургер|сніданк|салати|перші страви|(?:осіннє|зимове|літнє|весняне) меню/iu.test(category(x))
 
 // Match the group taxonomy used in the Olympiiska register, not words in dish descriptions.
@@ -41,15 +39,15 @@ const classifications = {
  traffic:['Популярні','Перевірити собівартість, знижки й додатки.'],
  potential:['Потенціал','Перевірити видимість у меню, фото та опис.'],
  review:['На перегляд','Перевірити сезонність і наявність перед змінами.'],
- single:['Поза матрицею','У підгрупі лише один артикул.']
+ single:['Поза матрицею','У підгрупі лише одна позиція.']
 }
 type Segment = keyof typeof classifications
 
 // Compare like units within each dish group. Never pool pieces and bottles.
-export function classify(items:Row[]) {
- const records = [...group(items,sku)].map(([key,lines])=>{
+export function classify(items:Row[],merge=true) {
+ const records = [...group(items,x=>JSON.stringify([category(x),x.unit||'',merge?family(x):article(x)]))].map(([key,lines])=>{
   const x=lines[0],stats=summarize(lines),s={...stats,qty:stats.qty??0,fc:stats.fc??0}
-  return {key,name:x.dish||'Без назви',code:x.code,cat:category(x),unit:x.unit||'',s,per:s.profit/s.qty,
+  return {key,lines,name:merge?family(x):x.dish||'Без назви',code:[...new Set(lines.map(v=>v.code).filter(Boolean))].sort().join(' · '),cat:category(x),unit:x.unit||'',s,per:s.profit/s.qty,
    cutoff:0,benchmark:0,segment:'single' as Segment}
  })
  for (const list of group(records,r=>JSON.stringify([r.cat,r.unit])).values()) {
@@ -78,27 +76,29 @@ function Metrics({items}:{items:[string,string,string][]}){
  return <div className="mlmetrics">{items.map(([name,value,detail])=><div key={name}><span>{name}</span><b>{value}</b><small>{detail}</small></div>)}</div>
 }
 function Matrix({rows,base}:Periods){
+ const [merge,toggle]=useState(true)
  const [cat,choose]=useState(''),[search,find]=useState(''),[segment,focus]=useState(''),[limit,show]=useState(20)
  const [order,sort]=useState('profit'),[reverse,flip]=useState(false),[open,setOpen]=useState('')
  const groups=useMemo(()=>Array.from(new Set([...rows,...base].map(category))).sort((a,b)=>a.localeCompare(b,'uk')),[rows,base])
  const active=groups.includes(cat)?cat:''
  const filter=(x:Row)=>!active||category(x)===active
- const cur=useMemo(()=>classify(rows.filter(filter)),[rows,active])
- const prev=useMemo(()=>new Map(classify(base.filter(filter)).map(r=>[r.key,r])),[base,active])
+ const cur=useMemo(()=>classify(rows.filter(filter),merge),[rows,active,merge])
+ const prev=useMemo(()=>new Map(classify(base.filter(filter),merge).map(r=>[r.key,r])),[base,active,merge])
  const a=summarize(rows.filter(filter)),b=summarize(base.filter(filter)),has=base.length>0
  const listed=new Set(cur.map(r=>r.key))
  const lost=[...prev.values()].filter(x=>!listed.has(x.key)).sort((a,b)=>b.s.profit-a.s.profit)
  const change=(r:typeof cur[number])=>r.s.profit-(prev.get(r.key)?.s.profit??0)
  const score=(r:typeof cur[number])=>order==='qty'?r.s.qty:order==='fc'?r.s.fc:order==='per'?r.per:order==='delta'?change(r):r.s.profit
- const selected=cur.filter(r=>(!segment||r.segment===segment)&&[r.name,r.code].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+ const selected=cur.filter(r=>(!segment||r.segment===segment)&&r.lines.some(x=>lookup(x,search,merge)))
   .sort((x,y)=>(score(y)-score(x))*(reverse?-1:1))
  const header=(k:string,n:string)=><th><button onClick={()=>{sort(k);flip(order===k?!reverse:false)}}>{n} {order===k?reverse?'↑':'↓':'↕'}</button></th>
- const cols=['Назва','Артикул','Група','Сегмент','Кількість','Виторг, грн','Собівартість, грн','Фудкост, %','Валовий прибуток за од., грн','Валовий прибуток, грн','Попередній ВП, грн']
+ const cols=['Назва','Артикул','Група','Сегмент','Кількість','Виторг, грн','Частка виторгу, %','Собівартість, грн','Фудкост, %','Валовий прибуток за од., грн','Валовий прибуток, грн','Попередній ВП, грн']
  return <>
  <section className="panel">
   <div className="line"><h2>Попит і прибуток з одиниці</h2>
   <Options title="Група меню" items={[['','Усі групи'],...groups.map<[string,string]>(g=>[g,g])]} value={active} onChange={v=>{choose(v);focus('');find('')}}/></div>
-  <p>Кожен артикул порівнюємо зі стравами тієї самої групи й одиниці виміру. Натисніть на сегмент, щоб переглянути його склад.</p>
+  <div className="seg">{[true,false].map(v=><button key={String(v)} aria-pressed={merge===v} onClick={()=>{toggle(v);focus('');setOpen('')}}>{v?'За стравами':'За артикулами'}</button>)}</div>
+  <p>Частка виторгу розрахована серед позицій матриці у вибраній групі до пошуку. Кожну позицію порівнюємо зі стравами тієї самої групи й одиниці виміру. Натисніть на сегмент, щоб переглянути його склад.</p>
   <div className="mlmatrix">{(['star','traffic','potential','review'] as const).map(k=>{
    const subset=cur.filter(r=>r.segment===k),profit=subset.reduce((n,r)=>n+r.s.profit,0)
    return <button key={k} data-class={k} aria-pressed={segment===k} onClick={()=>focus(segment===k?'':k)}>
@@ -111,22 +111,23 @@ function Matrix({rows,base}:Periods){
    <button aria-pressed={segment==='single'} onClick={()=>focus('single')}>Поза матрицею · {cur.filter(r=>r.segment==='single').length}</button></div></div>
  </section>
  <section className="panel">
-  <div className="line"><h2>{segment?classifications[segment][0]:'Продані артикули'} <small>{selected.length}</small></h2>
+  <div className="line"><h2>{segment?classifications[segment][0]:merge?'Продані страви':'Продані артикули'} <small>{selected.length}</small></h2>
    <label className="ff">Пошук у таблиці<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="Назва чи артикул"/></label>
-   <button onClick={()=>saveCsv('menu',[cols,...selected.map(r=>[r.name,r.code||'',r.cat,classifications[r.segment][0],r.s.qty,r.s.net,r.s.cost,r.s.fc,r.per,r.s.profit,prev.get(r.key)?.s.profit??''])])}><Download size={14}/> CSV</button>
+   <button onClick={()=>saveCsv('menu',[cols,...selected.map(r=>[r.name,r.code||'',r.cat,classifications[r.segment][0],r.s.qty,r.s.net,rates(r.s.net,a.net)??'',r.s.cost,r.s.fc,r.per,r.s.profit,prev.get(r.key)?.s.profit??''])])}><Download size={14}/> CSV</button>
   </div>
   {segment&&<p>{classifications[segment][1]}</p>}
   {!selected.length?<p>За цими умовами артикулів немає. <button onClick={()=>{focus('');choose('');find('')}}>Скинути</button></p>:
-  <div className="scroll"><table><thead><tr><th>Страва та артикул</th><th>Сегмент</th>{header('qty','Кількість')}<th>Виторг</th>{header('fc','Фудкост')}{header('per','ВП / од.')}{header('profit','Валовий прибуток')}{has&&header('delta','Δ ВП')}</tr></thead>
+  <div className="scroll"><table><thead><tr><th>Страва та артикул</th><th>Сегмент</th>{header('qty','Кількість')}<th>Виторг</th><th>Частка виторгу</th>{header('fc','Фудкост')}{header('per','ВП / од.')}{header('profit','Валовий прибуток')}{has&&header('delta','Δ ВП')}</tr></thead>
    <tbody>{selected.slice(0,limit).map(r=>{
     const prior=prev.get(r.key)
     return <React.Fragment key={r.key}>
      <tr><th><button aria-expanded={r.key===open} onClick={()=>setOpen(r.key===open?'':r.key)}>{r.name}<ChevronDown size={13}/></button><small>{r.code} · {r.cat}</small></th>
-      <td><span data-class={r.segment}>{classifications[r.segment][0]}</span></td><td>{num(r.s.qty)}</td><td>{money(r.s.net)}</td>
+      <td><span data-class={r.segment}>{classifications[r.segment][0]}</span></td><td>{num(r.s.qty)}</td><td>{money(r.s.net)}</td><td>{pct(rates(r.s.net,a.net))}</td>
       <td>{pct(r.s.fc)}</td><td>{money(r.per)}</td><td>{money(r.s.profit)}</td>
       {has&&<td className={change(r)<0?'minus':'plus'}>{signed(change(r))}<small>{prior?classifications[prior.segment][0]:'Без продажів у базі'}</small></td>}
      </tr>
-     {open===r.key&&<tr><td className="mlnote" colSpan={has?8:7}>
+     {open===r.key&&<tr><td className="mlnote" colSpan={has?9:8}>
+      {merge&&<Variants rows={r.lines} base={prior?.lines}/>}
       <b>{classifications[r.segment][1]}</b><p>{r.segment!=='single'&&'Поріг попиту '+num(r.cutoff)+' од. · ВП групи за одиницю '+money(r.benchmark)+' · '}Собівартість за одиницю {money(r.s.cost/r.s.qty)} · Виторг за одиницю {money(r.s.unit)}</p>
       {prior&&<p>Попередній період · {num(prior.s.qty)} од. · ВП за одиницю {money(prior.per)} · ВП {money(prior.s.profit)} · Фудкост {pct(prior.s.fc)}</p>}
      </td></tr>}
@@ -138,7 +139,7 @@ function Matrix({rows,base}:Periods){
     <div className="scroll"><table><thead><tr><th>Страва</th><th>Кількість</th><th>Валовий прибуток</th></tr></thead><tbody>{lost.map(x=><tr key={x.key}><th>{x.name} · {x.code}</th><td>{num(x.s.qty)}</td><td>{money(x.s.profit)}</td></tr>)}</tbody></table></div>
    </details>}
  </section>
- <details className="panel"><summary>Пороги та методика</summary><p>Високий попит починається від 70% середньої кількості проданих одиниць на артикул. Високий валовий прибуток (ВП) за одиницю починається від ВП підгрупи, поділеного на кількість одиниць. Пороги рахуються окремо за періодами та лише для проданих артикулів. У картках наведено сумарний ВП сегмента. Перед діями перевірте розмір вибірки, наявність і дні в меню.</p></details>
+ <details className="panel"><summary>Пороги та методика</summary><p>Високий попит починається від 70% середньої кількості проданих одиниць на позицію. Високий валовий прибуток (ВП) за одиницю починається від ВП підгрупи, поділеного на кількість одиниць. Пороги рахуються окремо за періодами та лише для проданих позицій. У картках наведено сумарний ВП сегмента. Перед діями перевірте розмір вибірки, наявність і дні в меню.</p></details>
  </>
 }
 
@@ -240,7 +241,7 @@ function Basket({rows,base}:Periods){
   {list.length>limit&&<button className="more" onClick={()=>show(limit+30)}>Показати ще</button>}
  </section>
  </>}
- <details className="panel"><summary>Які групи враховано</summary><p>Основні групи · {groups.join(', ')||'—'}</p><p>{extras[kind]} · {[...new Set(rows.filter(x=>extra(x)===kind).map(category))].sort().join(', ')||'—'}</p><p>Для пар об’єднано назви без префіксів доставки. Чек може входити в кілька різних пар, тому їх кількість не додається.</p></details>
+ <details className="panel"><summary>Які групи враховано</summary><p>Основні групи · {groups.join(', ')||'—'}</p><p>{extras[kind]} · {[...new Set(rows.filter(x=>extra(x)===kind).map(category))].sort().join(', ')||'—'}</p><p>Для пар об’єднано артикули тієї самої страви за правилами розділу «Страви». Чек може входити в кілька різних пар, тому їх кількість не додається.</p></details>
  </>
 }
 export default function MenuLab({rows,base,mode}:Periods & {mode:Mode}){
@@ -254,4 +255,5 @@ export default function MenuLab({rows,base,mode}:Periods & {mode:Mode}){
   {mode==='engineering'?<Matrix rows={current} base={previous}/>:<Basket rows={current} base={previous}/>}
  </div>
 }
+
 

@@ -49,7 +49,7 @@ export default function ReceiptReport({rows,base,tx,glovo,grain,from,to}:Props){
  const [all,before]=useMemo(()=>[receipts(rows,s),receipts(base,s)],[rows,base,s])
  const [list,old]=useMemo(()=>{
   const q=query.trim().toLocaleLowerCase('uk')
-  const pass=(r:Receipt)=>(filter==='all'||(filter==='neg'&&r.contribution<0)||(filter==='zero'&&r.net===0)||(filter==='flags'&&r.flags.length)||(filter==='promo'&&r.disc>0)||(filter==='below'&&r.rows.some(x=>x.cost>x.net)))&&(!q||[r.date,label(r),r.channel,...r.rows.flatMap(x=>[x.code,x.dish,x.category])].some(v=>v?.toLowerCase().includes(q)))
+  const pass=(r:Receipt)=>(filter==='all'||(filter==='neg'&&r.contribution<0)||(filter==='zero'&&r.net===0)||(filter==='flags'&&r.flags.length)||(filter==='promo'&&r.disc>0)||(filter==='below'&&r.rows.some(x=>x.cost>x.net)))&&(!q||[r.date,label(r),r.channel,...r.rows.flatMap(x=>[x.code,x.dish,x.family,x.category])].some(v=>v?.toLowerCase().includes(q)))
   return [all.filter(pass),before.filter(pass)]
  },[all,before,query,filter])
  const sorted=useMemo(()=>[...list].sort((a,b)=>sort==='date'?b.date.localeCompare(a.date)||time(b).localeCompare(time(a)):sort==='low'?a.contribution-b.contribution:sort==='high'?b.contribution-a.contribution:b[sort]-a[sort]),[list,sort])
@@ -120,4 +120,6 @@ export default function ReceiptReport({rows,base,tx,glovo,grain,from,to}:Props){
  {pages>1&&<div className="line rc-page"><button disabled={current===0} onClick={()=>go(current-1)}>Назад</button>{current+1} / {pages}<button disabled={current===pages-1} onClick={()=>go(current+1)}>Далі</button></div>}
  </section></div>
 }
+
+
 

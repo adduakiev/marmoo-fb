@@ -1,0 +1,17 @@
+.fin .dg-tools{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}
+.fin .dg-tools .ff{flex:1 1 200px;max-width:100%}
+.fin .dg-tools .ff:nth-child(2){flex:2 1 275px}
+.fin .dg-tools button[aria-pressed=true]{background:var(--wine);color:white}
+.fin .dg-title{border-top:1px solid var(--line);padding:16px 0 12px;font-size:17px;overflow-wrap:anywhere}
+.fin .dg-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;padding:16px;border-radius:14px;background:#e8f3f1;color:#275b56;font-size:13px}
+.fin .dg-stats strong{display:block;font-size:19px;margin-top:4px;color:#133b38;overflow-wrap:anywhere}
+.fin .dg-parts{white-space:normal;text-align:left;font-size:13px;color:var(--gray);font-weight:400}
+.fin .dg-parts>div{padding:12px 0 2px}
+.fin .dg-parts .line{gap:5px 10px;line-height:1.6}
+.fin .dg-parts strong{color:var(--ink)}
+.fin .dg-parts i,.fin .dg-parts i b{display:block;border-radius:5px;background:#f3ece9;height:5px}
+.fin .dg-parts i{margin-top:6px}.fin .dg-parts i b{background:var(--teal)}
+.fin .dg p,.fin .dg summary{font-size:13px;color:var(--gray);line-height:1.5}
+.fin .dg summary{cursor:pointer;color:var(--wine)}
+@media(max-width:600px){.fin .dg-stats{grid-template-columns:1fr 1fr;padding:12px}.fin .dg-stats strong{font-size:16px}.fin .dg-parts .line{display:block}.fin .dg-parts .line span{display:block}.fin .dg .line{gap:9px}}
+

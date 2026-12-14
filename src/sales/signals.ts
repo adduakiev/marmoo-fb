@@ -42,7 +42,7 @@ export function channelEffects(a:Row[],b:Row[]){
 }
 export function itemEffects(a:Row[],b:Row[]){
  let volume=0,price=0,assortment=0
- for(const x of pair(a,b,r=>JSON.stringify([r.code||r.dish,r.unit]))){
+ for(const x of pair(a,b,r=>JSON.stringify([r.family||r.code||r.dish,r.unit]))){
   if(!(x.a.qty>0&&x.b.qty>0)){assortment+=x.a.net-x.b.net;continue}
   volume+=(x.a.qty-x.b.qty)*mid(x.a.unit,x.b.unit)
   price+=(x.a.unit-x.b.unit)*mid(x.a.qty,x.b.qty)
@@ -74,7 +74,7 @@ export function diagnose(rows:Row[],base:Row[],tx?:Expense[],oldTx?:Expense[]){
   if(top){
    const cur=rows.filter(r=>r.category===top.name),prev=base.filter(r=>r.category===top.name)
    const {volume,price,assortment}=itemEffects(cur,prev)
-   const dish=pair(cur,prev,r=>r.dish).filter(x=>!isServiceProduct(x.name)&&Math.max(x.a.net,x.b.net)>10).sort((x,y)=>Math.abs(y.a.net-y.b.net)-Math.abs(x.a.net-x.b.net))[0]
+   const dish=pair(cur,prev,r=>r.family||r.dish).filter(x=>!isServiceProduct(x.name)&&Math.max(x.a.net,x.b.net)>10).sort((x,y)=>Math.abs(y.a.net-y.b.net)-Math.abs(x.a.net-x.b.net))[0]
    signals['Меню']={title:clean(top.name)+' · '+pp(top.delta),
     explanation:'Частка виторгу '+pct(top.old)+'% → '+pct(top.share)+'%. Виторг групи '+signed(top.change)+'. '+(dish?'Найбільша зміна у групі — '+dish.name+' ('+signed(dish.a.net-dish.b.net)+').':''),
     facts:[['Кількість позицій',volume,'net'],['Виторг на одиницю',price,'net'],['Зміна асортименту',assortment,'net']],
@@ -107,3 +107,5 @@ export function diagnose(rows:Row[],base:Row[],tx?:Expense[],oldTx?:Expense[]){
  }
  return signals
 }
+
+
