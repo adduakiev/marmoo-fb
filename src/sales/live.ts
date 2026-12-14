@@ -29,7 +29,7 @@ async function read(key:string,refresh:boolean){
  cache.set(key,{value:pending,until:Date.now()+900000})
  return pending
 }
-export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false,ingredients=false,pnl=false):Promise<Data>{
+export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false,ingredients=false,pnl=false,reserves=false):Promise<Data>{
  const windows=blocks(last,range)
  const sources=new Set<string>()
  let done=0,index=0
@@ -46,8 +46,7 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
     result.pnl??={entries:[],checks:[]}
     result.pnl.entries.push(...body.entries)
     result.pnl.checks.push(...body.checks)
-    progress(++done+' / '+windows.length)
-    continue
+    if(!reserves){progress(++done+' / '+windows.length);continue}
    }
    if(purchases||ingredients){
     const report=await read('/api/purchases?'+q,refresh)
@@ -87,11 +86,12 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
  await Promise.all(Array.from({length:refresh?2:4},worker))
  if(ingredients)result.cards=await cards
  result.origins=[...sources]
- if(purchases||pnl)return result
+ if(purchases||(pnl&&!reserves))return result
  const dates=new Set(result.rows.map(x=>x.date))
  for(let d=range.from;d<=range.to;d=shift(d,1))if(!dates.has(d))result.missing.push(d)
  return result
 }
+
 
 
 

@@ -13,10 +13,10 @@ import {rates,today,start,shift,days,weekday,monday,monthStart,monthEnd,prevMont
 import {Spark,Analysts,Breakdown,ShiftTable,asset} from './FinanceWidgets'
 import './finance.css'
 import './studio.css'
-const labs=['pnl','ingredients','contribution','scenario','purchases','receipts','glovo','anomalies','engineering','basket','losses','speed']
+const labs=['reserves','pnl','ingredients','contribution','scenario','purchases','receipts','glovo','anomalies','engineering','basket','losses','speed']
 const restricted=[...labs,'discounts','expenses']
 const headings={executive:'Аналітика',receipts:'Результат',engineering:'Меню та час',pnl:'Фінанси'}
-const icons={pnl:ChartNoAxesCombined,ingredients:ClipboardList,contribution:Scale,scenario:Calculator,purchases:Boxes,receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
+const icons={reserves:ChartSpline,pnl:ChartNoAxesCombined,ingredients:ClipboardList,contribution:Scale,scenario:Calculator,purchases:Boxes,receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
 function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  return <>{open&&<button className="veil" onClick={close} aria-label="Закрити меню"/>}<aside className={'rail '+(open?'open':'')}>
  <div className="logo"><img src={asset('marmoo_logo.png')} alt="MARMOO"/><button onClick={close} className="mobile"><X size={19}/></button></div>
@@ -25,7 +25,7 @@ function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  const Icon=icons[s]
  return <React.Fragment key={s}>
  {headings[s]&&<small>{headings[s]}</small>}
- {!live&&restricted.includes(s)?<a href={privateUrl+'?view=dashboard_'+s+(s==='pnl'?'':params)}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}{section===s&&<ChevronRight size={15}/>}</button>}
+ {!live&&restricted.includes(s)?<a href={privateUrl+'?view=dashboard_'+s+(['pnl','reserves'].includes(s)?'':params)}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}{section===s&&<ChevronRight size={15}/>}</button>}
  </React.Fragment>})}
  <small>Гості</small>
  <a href={path+'?view=dashboard'}><MessageCircle size={17}/>Feedback BI<ArrowUpRight size={13}/></a><a href={path+'?view=dashboard_reviews'}><Star size={17}/>Відгуки<ArrowUpRight size={13}/></a></nav>
@@ -33,7 +33,7 @@ function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  </aside></>
 }
 
-const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',receipts:'Економіка чека',contribution:'Економіка каналів',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',ingredients:'Склад страв',scenario:'Сценарії страв',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',pnl:'Прибутки й витрати · P&L',discounts:'Знижки',expenses:'Витрати',purchases:'Закупівлі',losses:'Втрати'}
+const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',receipts:'Економіка чека',contribution:'Економіка каналів',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',ingredients:'Склад страв',scenario:'Сценарії страв',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',pnl:'Прибутки й витрати · P&L',reserves:'Резерви прибутку',discounts:'Знижки',expenses:'Витрати',purchases:'Закупівлі',losses:'Втрати'}
 const dimensions={executive:'channel',sales:'date',menu:'dish',categories:'category',channels:'channel',daypart:'hour',weekday:'weekday',discounts:'category',expenses:'date'}
 const titles={channel:'Канали',dish:'Страви',category:'Групи страв',hour:'Години відкриття чека',weekday:'Дні тижня',date:'Періоди'}
 const path='https://adduakiev.github.io/marmoo-fb/'
@@ -267,7 +267,8 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  const [comparison,setCompare]=useState('auto'),[grain,setGrain]=useState('day')
  const [f,setF]=useState(initial),[metric,setMetric]=useState<Metric>(section==='expenses'?'expense':section==='discounts'?'disc':'net')
  const [data,save]=useState<Data>(null)
- const pnl=section==='pnl'
+ const reserves=section==='reserves'
+ const pnl=section==='pnl'||reserves
  const range=chosen||(last?pnl?{from:prevMonth(last),to:shift(monthStart(last),-1)}:initialRange(last):null)
  const advanced=labs.includes(section)
  const ingredients=section==='ingredients'
@@ -292,10 +293,10 @@ export default function Finance({live=false,route='dashboard_executive',privateU
    }).catch(()=>!stop&&fail(true))
   }else{
    const refreshNow=force.current;force.current=false
-   details(last,{from,to},costs,s=>{if(!stop)report(s)},refreshNow,purchases,ingredients,pnl).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
+   details(last,{from,to},costs,s=>{if(!stop)report(s)},refreshNow,purchases,ingredients,pnl,reserves).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
   }
   return ()=>{stop=true}
- },[last,from,to,costs,refresh,live,purchases,ingredients,pnl])
+ },[last,from,to,costs,refresh,live,purchases,ingredients,pnl,reserves])
  const reset=()=>{choose(null);setF(initial);setGrain('day');setCompare('auto')}
  const changeSection=(s:string)=>{
   if(!live&&dim!==dimensions[s])setF({...initial,dow:f.dow})
@@ -335,6 +336,7 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  <a href={path+'?view=dashboard_'+(restricted.includes(section)?'executive':section)+'&classic=1'}>Класичний звіт та аналітика гостей ↗</a></footer>
  </div></main>
 }
+
 
 
 
