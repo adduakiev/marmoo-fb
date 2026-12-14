@@ -1,3 +1,30 @@
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {createCipheriv,createDecipheriv,randomBytes,scryptSync} from 'node:crypto'
+import {getCache,waitUntil} from '@vercel/functions'
+
+// Inject only verified, compressed blocks in the private function bundle at build time.
+const seed=/*PRIVATE_ARCHIVE*/{}
+const fixedAt='2026-12-14T14:50:00Z'
+const runtime=getCache()
+const inflight=new Map()
+const keyMaterial=process.env.SYRVE_CLIENT_SECRET
+let key
+function encryptionKey(){
+ return key??=scryptSync(keyMaterial,'marmoo-olympiiska-v2',32)
+}
+function seal(value,scope){
+ const iv=randomBytes(12)
+ const c=createCipheriv('aes-256-gcm',encryptionKey(),iv)
+ c.setAAD(Buffer.from(scope))
+ const payload=Buffer.concat([c.update(gzipSync(JSON.stringify(value))),c.final()])
+ return Buffer.concat([iv,c.getAuthTag(),payload]).toString('base64')
+}
+function unseal(encoded,scope){
+ const b=Buffer.from(encoded,'base64')
+ const c=createDecipheriv('aes-256-gcm',encryptionKey(),b.subarray(0,12))
+ c.setAuthTag(b.subarray(12,28));c.setAAD(Buffer.from(scope))
+ return JSON.parse(gunzipSync(Buffer.concat([c.update(b.subarray(28)),c.final()])).toString())
+}
 const store=process.env.MARMOO_STORE_ID
 const date='OpenDate.Typed'
 const only=(name,value)=>({name,filterType:'IncludeValues',values:[value]})
@@ -59,16 +86,10 @@ function pack(rows,from,to){
  }
  return {daily,products,receipts:[...orders.values()],lines}
 }
-export default async function handler(req,res){
- res.setHeader('Cache-Control','private, no-store')
- res.setHeader('X-Content-Type-Options','nosniff')
- if(!store||!org||process.env.VERCEL_ENV!=='preview')return res.status(403).end()
- const {from,to,view='lines'}=req.query
- const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date())
- if(req.method!=='GET'||!valid(from)||!valid(to)||to>=today||from<'2026-06-18'||from>to||Date.parse(to)-Date.parse(from)>=28*86400000||!['lines','qa','expenses'].includes(view))return res.status(400).json({error:'range'})
- try{
+
+async function fresh(from,to,view){
   const query=await session()
-  if(view==='expenses')return res.json({expenses:await expenses(query,from,to)})
+  if(view==='expenses')return {expenses:await expenses(query,from,to)}
   const rows=await query('SALES',filters(from,to),[...dims,'DishMeasureUnit'],metrics)
   const result=pack(rows,from,to)
   const control=await query('SALES',filters(from,to),[date,'Store.Id'],['DishDiscountSumInt','UniqOrderId','ProductCostBase.ProductCost','DiscountSum'])
@@ -80,7 +101,50 @@ export default async function handler(req,res){
     check(Math.abs(sum[k]-number(row[field]))<0.02,'control '+k)
    }
   }
-  if(view==='qa')return res.json({daily:result.daily,n:result.lines.length,channels:[...new Set(result.receipts.map(r=>r[3]))],units:[...new Set(result.products.map(p=>p[3]))]})
-  return res.json(result)
+  check(control.length===1+(Date.parse(to)-Date.parse(from))/86400000,"coverage")
+  return result
+}
+async function retrieve(scope,from,to,view){
+ if(inflight.has(scope))return inflight.get(scope)
+ const promise=(async()=>{
+  const body=await fresh(from,to,view)
+  const value={asOf:new Date().toISOString(),body}
+  try{await runtime.set(scope,seal(value,scope),{ttl:60*60*24*30})}catch{}
+  return value
+ })().finally(()=>inflight.delete(scope))
+ inflight.set(scope,promise)
+ return promise
+}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store')
+ res.setHeader('X-Content-Type-Options','nosniff')
+ if(!store||!org||process.env.VERCEL_ENV!=='preview')return res.status(403).end()
+ const {from,to,view='lines'}=req.query
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date())
+ if(req.method!=='GET'||!valid(from)||!valid(to)||to>=today||from<'2026-06-18'||from>to||Date.parse(to)-Date.parse(from)>=28*86400000||!['lines','qa','expenses'].includes(view))return res.status(400).json({error:'range'})
+ try{
+  const kind=view==='qa'?'lines':view
+  const id=from+'_'+to+'_'+kind
+  const scope='marmoo:v3:'+store+':'+id
+  const forced=req.query.refresh==='1'
+  let source='SYRVE',value
+  if(!forced){
+   try{
+    const encrypted=await runtime.get(scope)
+    if(encrypted){value=unseal(encrypted,scope);source='cache'}
+   }catch{}
+   if(!value&&Object.hasOwn(seed,id)){
+    value={body:JSON.parse(gunzipSync(Buffer.from(seed[id],'base64')).toString()),asOf:fixedAt}
+    source='archive'
+   }
+  }
+  const recent=Date.parse(today)-Date.parse(to)<=(kind==='expenses'?45:7)*86400000
+  const rechecking=!!value&&recent&&Date.now()-Date.parse(value.asOf)>6*3600000
+  if(!value)value=await retrieve(scope,from,to,kind)
+  else if(rechecking)waitUntil(retrieve(scope,from,to,kind).catch(()=>null))
+  const {asOf,body}=value
+  const meta={source,asOf,rechecking}
+  if(view==='qa')return res.json({meta,daily:body.daily,n:body.lines.length})
+  return res.json({...body,meta})
  }catch(e){res.status(502).json({error:/^(auth|report|data|metric|label|ledger|scope|order|duplicate|coverage|checks|control)( |$)/.test(e.message)?e.message:'source'})}
 }

@@ -1,41 +1,59 @@
-import {start,shift,max,unpack,ledger,type Data,type Dates} from './economics'
-const cache=new Map<string,Promise<any>>()
-async function read(key:string){
- if(!cache.has(key)){
-  const promise=fetch(key,{cache:'no-store'}).then(async r=>{
-   if(!r.ok)throw Error('HTTP '+r.status)
-   const data=await r.json()
-   if(data.error)throw Error('Syrve')
-   return data
-  }).catch(error=>{cache.delete(key);throw error})
-  cache.set(key,promise)
+import {start,shift,max,min,unpack,ledger,type Data,type Dates} from './economics'
+
+// Align requests to the sealed historical partitions, then to calendar weeks.
+export function blocks(last:string,range:Dates){
+ const result:Dates[]=[]
+ function add(from:string,to:string){
+  if(from<=range.to&&to>=range.from)result.push({from,to})
  }
- return cache.get(key)!
+ for(let end='2026-12-13';end>=start;end=shift(end,-28)){
+  add(max(start,shift(end,-27)),min(last,end))
+ }
+ for(let d='2026-12-14';d<=last;d=shift(d,7))add(d,min(last,shift(d,6)))
+ return result.sort((a,b)=>b.from.localeCompare(a.from))
 }
+
+const cache=new Map<string,{until:number;value:Promise<any>}>()
 export function clear(){cache.clear()}
-export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void):Promise<Data>{
- const blocks:string[]=[]
- for(let end=last;end>=range.from;end=shift(end,-28)){
-  const from=max(start,shift(end,-27))
-  if(from<=range.to)blocks.push('from='+from+'&to='+end)
- }
+async function read(key:string,refresh:boolean){
+ const entry=cache.get(key)
+ if(!refresh&&entry?.until>Date.now())return entry.value
+ const pending=fetch(key+(refresh?'&refresh=1':''),{cache:'no-store'}).then(async r=>{
+  if(!r.ok)throw Error('HTTP '+r.status)
+  const data=await r.json()
+  if(data.error||!data.meta)throw Error('Syrve')
+  if(data.meta.rechecking)cache.delete(key)
+  return data
+ }).catch(error=>{cache.delete(key);throw error})
+ cache.set(key,{value:pending,until:Date.now()+900000})
+ return pending
+}
+export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false):Promise<Data>{
+ const windows=blocks(last,range)
+ const sources=new Set<string>()
  let done=0,index=0
- const result:Data={rows:[],expenses:[],missing:[]}
+ const result:Data={rows:[],expenses:[],missing:[],origins:[]}
  async function worker(){
-  while(index<blocks.length){
-   const q=blocks[index++]
-   const [body,tx]=await Promise.all([read('/api/marmoo?'+q),costs?read('/api/marmoo?view=expenses&'+q).catch(()=>null):null])
+  while(index<windows.length){
+   const {from,to}=windows[index++]
+   const q='from='+from+'&to='+to
+   const [body,tx]=await Promise.all([read('/api/marmoo?'+q,refresh),costs?read('/api/marmoo?view=expenses&'+q,refresh):null])
    if(!body.lines?.length)throw Error('Позиції недоступні')
+   for(const data of [body,tx].filter(Boolean)){
+    sources.add(data.meta.source)
+    if(data.meta.rechecking)sources.add('background')
+   }
    result.rows.push(...unpack(body))
    if(costs){
     if(!Array.isArray(tx?.expenses))throw Error('Проведення недоступні')
     result.expenses.push(...ledger(tx.expenses))
    }
-   progress(++done+' / '+blocks.length)
+   progress(++done+' / '+windows.length)
   }
  }
- await Promise.all([worker(),worker()])
+ await Promise.all(Array.from({length:refresh?2:4},worker))
  const dates=new Set(result.rows.map(x=>x.date))
  for(let d=range.from;d<=range.to;d=shift(d,1))if(!dates.has(d))result.missing.push(d)
+ result.origins=[...sources]
  return result
 }

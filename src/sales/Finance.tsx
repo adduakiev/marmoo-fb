@@ -1,10 +1,28 @@
-import React,{useEffect,useState} from 'react'
-import {ResponsiveContainer,ComposedChart,CartesianGrid,XAxis,YAxis,Tooltip,Line,Bar,ReferenceLine} from 'recharts'
-import {ArrowUpRight,ChevronDown,Download,RefreshCw,RotateCcw,CalendarRange,ChartNoAxesCombined,Info,ArrowLeft,ArrowRight} from 'lucide-react'
+import React,{useEffect,useState,useRef} from 'react'
+import {ResponsiveContainer,ComposedChart,Area,CartesianGrid,XAxis,YAxis,Tooltip,Line,Bar,ReferenceLine} from 'recharts'
+import {LayoutDashboard,ChartSpline,Waypoints,Layers3,Utensils,Clock3,CalendarDays,BadgePercent,Wallet,MessageCircle,Star,MapPin,SlidersHorizontal,Menu,X,ChevronRight,ArrowUpRight,ChevronDown,Download,RefreshCw,RotateCcw,CalendarRange,ChartNoAxesCombined,Info,ArrowLeft,ArrowRight} from 'lucide-react'
 import type {Payload} from './data'
 import {details,clear} from './live'
 import {today,start,shift,days,weekday,monday,monthStart,monthEnd,prevMonth,span,short,min,max,compareRange,grainLabel,labels,pct,format,ledgerKeys,group,snapshot,filter,summarize,initial,dimension,within,type Metric,type Row,type Stats,type Expense,type Data,type Dates} from './economics'
+import {Spark,Analysts,Breakdown,ShiftTable,asset} from './FinanceWidgets'
 import './finance.css'
+import './studio.css'
+const icons={executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
+function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
+ return <>{open&&<button className="veil" onClick={close} aria-label="Закрити меню"/>}<aside className={'rail '+(open?'open':'')}>
+ <div className="logo"><img src={asset('marmoo_logo.png')} alt="MARMOO"/><button onClick={close} className="mobile"><X size={19}/></button></div>
+ <div className="location"><MapPin size={16}/> Олімпійська</div>
+ <nav>{Object.entries(sections).map(([s,label],i)=>{
+ const Icon=icons[s]
+ return <React.Fragment key={s}>
+ {[0,3,7].includes(i)&&<small>{i===0?'Аналітика':i===3?'Меню та час':'Фінанси'}</small>}
+ {!live&&i>=7?<a href={privateUrl+'?view=dashboard_'+s+params}><Icon size={17}/>{label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{label}{section===s&&<ChevronRight size={15}/>}</button>}
+ </React.Fragment>})}
+ <small>Гості</small>
+ <a href={path+'?view=dashboard'}><MessageCircle size={17}/>Feedback BI<ArrowUpRight size={13}/></a><a href={path+'?view=dashboard_reviews'}><Star size={17}/>Відгуки<ArrowUpRight size={13}/></a></nav>
+ <div className="railbottom"><i/> SYRVE · {live?'API':'Вивантаження'}</div>
+ </aside></>
+}
 
 const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',discounts:'Знижки',expenses:'Витрати'}
 const dimensions={executive:'channel',sales:'date',menu:'dish',categories:'category',channels:'channel',daypart:'hour',weekday:'weekday',discounts:'category',expenses:'date'}
@@ -115,7 +133,7 @@ function Ledger({tx,base,net,prior}:{tx:Expense[];base:Expense[];net:number;prio
  })}</tbody></table></div></details>
  })}</section>
 }
-function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,setF,metric,setMetric,reset,drillDates}){
+function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,setF,metric,setMetric,reset,filters,drillDates}){
  const costs=section==='expenses',product=['category','dish'].includes(dim)
  const all:Row[]=live?data.rows:snapshot(raw,dim)
  const list:Row[]=filter(all,f)
@@ -144,9 +162,12 @@ function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,set
  }
  const cards:Metric[]=costs?['expense','expenseRate','writeoff','delivery','ledgerCost','net']:section==='discounts'?['disc','rate','share','gross','net','profit','orders','avg']:['net','orders','avg','profit','cost','fc','markup','margin','disc','rate','qty','items']
  const top=cards.filter(x=>available.includes(x))
+ const mainCards=top.slice(0,4)
+ if(!mainCards.includes(k))mainCards[Math.min(3,mainCards.length)]=k
+ const animated=typeof window!=='undefined'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches
  const activeFilter=Object.values(f).some(Boolean)
- const [style,setStyle]=useState('bar')
- const [expanded,expand]=useState(false)
+ const [style,setStyle]=useState('line')
+ const [more,showMore]=useState(false)
  const biggest=tx?.length?[...group(tx,x=>x.date)].map(([d,a])=>({d,v:summarize([],a).expense})).sort((a,b)=>b.v-a.v)[0]:null
  const compareOk=prior.length===current.length&&current.every((x,i)=>span(x.from,x.to)===span(prior[i].from,prior[i].to)||grain==='month'&&x.from===monthStart(x.from)&&x.to===monthEnd(x.to)&&prior[i].from===monthStart(prior[i].from)&&prior[i].to===monthEnd(prior[i].to))
  const split=dim!=='date'&&!costs&&style==='split'
@@ -154,9 +175,8 @@ function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,set
  const splitRows=split?ranked.slice(0,5).map(x=>trecords(grouped.get(x.name)||[],undefined,range,grain)):[]
  const chartData=timeline.map((row,i)=>({...row,...Object.fromEntries(splitRows.map((s,j)=>['s'+j,s[i].value?.[k]??null]))}))
  return <>
- <section className="panel controls">
- {!costs&&<button className="fold" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{activeFilter?'Фільтри · застосовано':'Канали, страви й час'} <ChevronDown size={15}/></button>}
- {!costs&&<div className={'toolbar '+(expanded?'':'collapsed')}>
+ {filters&&!costs&&<section className="panel controls">
+ <div className="toolbar">
  {(live||dim==='channel')&&<Select name="Канал" value={f.channel} onChange={v=>match('channel',v)} options={options(unique(all,'channel'),'Усі канали')}/>}
  {(live||product)&&<><Select name="Група страв" value={f.category} onChange={v=>match('category',v)} options={options(unique(all,'category'),'Усі групи')}/>
  <label className="ff search">Страва або артикул<input type="search" placeholder="Пошук у меню" value={f.search} onChange={e=>match('search',e.target.value)}/></label></>}
@@ -165,40 +185,41 @@ function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,set
  {(live||product)&&<div className="checks"><label><input type="checkbox" checked={f.merge} onChange={e=>setF({...f,dish:'',merge:e.target.checked})}/>Об’єднати назви</label><label><input type="checkbox" checked={f.clean} onChange={e=>match('clean',e.target.checked)}/>Без сервісних позицій</label></div>}
  {f.dish&&<button onClick={()=>match('dish','')}>{f.dish} ×</button>}
  {activeFilter&&<button onClick={()=>setF(initial)}>Очистити зріз ×</button>}
- </div>}
- <div className="caption"><span><CalendarRange size={14}/><b>{rangeLabel(range)}</b> · {span(range.from,range.to)} дн.</span>{previous?<span>База для порівняння · {rangeLabel(previous)}</span>:<span>Без порівняння</span>}
- <span>{live?'SYRVE · '+(costs?'TRANSACTIONS + SALES':'SALES'):'Денне вивантаження · собівартість розрахункова'}</span></div>
- {costs&&<p>Витрати всього закладу. Фільтри страв, каналів і годин тут не діють.</p>}
+ </div></section>}
+ {activeFilter&&!filters&&!costs&&<div className="chips">{Object.entries(f).filter(([,v])=>v).map(([name,v])=><button key={name} onClick={()=>match(name,initial[name])}>{name==='dow'?days[+v]:name==='hour'?v+':00':name==='clean'?'Без сервісних':name==='merge'?'Об’єднано':String(v)} ×</button>)}</div>}
+ {costs&&<p>Усі проведення закладу. Фільтри страв і каналів тут не застосовуються.</p>}
  {!costs&&live&&(f.category||f.search||f.dish||f.clean)&&<p>Середній чек у зрізі — виторг вибраних позицій на один унікальний чек із ними.</p>}
- </section>
  {!rows.length&&!tx?.length?<section className="panel empty">За вибраними умовами продажів немає. <button onClick={reset}>Скинути фільтри</button></section>:<>
- <div className="kpis">{top.map(m=><button key={m} aria-pressed={m===k} onClick={()=>setMetric(m)}><span>{labels[m]}</span><strong>{format(now[m],m)}</strong>
- {before&&<small className={color(now[m],before[m],m)}>{difference(now[m],before[m],m)} <em>{format(before[m],m)}</em></small>}</button>)}</div>
+ <div className="kpis">{(more?[...mainCards,...top.filter(m=>!mainCards.includes(m))]:mainCards).map(m=><button key={m} aria-pressed={m===k} onClick={()=>setMetric(m)}><span>{labels[m]}</span><strong>{format(now[m],m)}</strong><Spark values={current.map(x=>x.value?.[m])}/>
+ {before&&<small className={color(now[m],before[m],m)}>{difference(now[m],before[m],m)} <em>було {format(before[m],m)}</em></small>}</button>)}</div>
+ <button className="showall" aria-expanded={more} onClick={()=>showMore(!more)}>{more?'Згорнути показники':'Усі показники · '+top.length} <ChevronDown size={14}/></button>
  <div className="charts"><section className="panel trend"><div className="line"><h2><ChartNoAxesCombined size={20}/> Динаміка</h2>
  <div className="seg">{Object.entries({day:'Дні',week:'Тижні',month:'Місяці'}).map(([g,n])=><button key={g} aria-pressed={g===grain} onClick={()=>setGrain(g)}>{n}</button>)}</div></div>
  <div className="toolbar"><Select name="Показник" options={Object.fromEntries(available.map(m=>[m,labels[m]]))} value={k} onChange={setMetric}/>
  <Select name="Графік" options={{bar:'Стовпчики',line:'Лінія',...(dim!=='date'&&!costs?{split:'Топ-5 · '+titles[dim]}:{})}} value={style==='split'&&!split?'bar':style} onChange={setStyle}/></div>
- <div className="legend">{split?ranked.slice(0,5).map((x,i)=><span key={x.name} style={{color:palette[i]}}>● {x.name}</span>):<><span>● {labels[k]}</span>{compareOk&&<span style={{color:'#16726c'}}>┄ База</span>}</>}</div>
+ <div className="legend">{split?ranked.slice(0,5).map((x,i)=><span key={x.name} style={{color:palette[i]}}>● {x.name}</span>):<><span>● {labels[k]}</span>{compareOk&&<span style={{color:'#16726c'}}>┄ Попередній період</span>}</>}</div>
  <div className="plot"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={chartData} margin={{top:10,right:12,left:0,bottom:0}}>
- <CartesianGrid vertical={false} stroke="#e9e3df" strokeDasharray="3 4"/><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize:11}} minTickGap={15} tickFormatter={s=>s.slice(0,5)}/>
+ <defs><linearGradient id="marmoo-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8e244a" stopOpacity=".21"/><stop offset="100%" stopColor="#8e244a" stopOpacity=".01"/></linearGradient></defs><CartesianGrid vertical={false} stroke="#e9e3df" strokeDasharray="3 4"/><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{fontSize:11}} minTickGap={15} tickFormatter={s=>s.slice(0,5)}/>
  <YAxis width={60} tickLine={false} axisLine={false} tick={{fontSize:11}} tickFormatter={v=>new Intl.NumberFormat('uk-UA',{notation:'compact'}).format(v)+(pct.has(k)?'%':'')}/>
  <Tooltip cursor={{fill:'#eee9e5',fillOpacity:.5}} content={({active,payload,label})=>active&&payload?.length?<div className="tip"><b>{label}</b>{payload.map((item:any)=><div key={item.dataKey} style={{color:item.color}}>{item.dataKey==='prev'?item.payload.priorName:item.name} · {format(item.value,k,true)}</div>)}</div>:null}/>
  <ReferenceLine y={0} stroke="#c7c1bb"/>
- {split?ranked.slice(0,5).map((x,i)=><Line key={x.name} dataKey={'s'+i} name={x.name} stroke={palette[i]} strokeWidth={2.5} dot={timeline.length<20} isAnimationActive={false}/>):style==='line'?<Line dataKey="actual" name={labels[k]} stroke="#691331" dot={timeline.length<20} strokeWidth={3} isAnimationActive={false}/>:<Bar dataKey="actual" name={labels[k]} fill="#791d3c" maxBarSize={52} radius={[4,4,0,0]} isAnimationActive={false}/>}
- {compareOk&&!split&&<Line dataKey="prev" name="База" stroke="#16867c" strokeWidth={2.4} strokeDasharray="5 4" dot={timeline.length<20} isAnimationActive={false}/>}
+ {split?ranked.slice(0,5).map((x,i)=><Line key={x.name} dataKey={'s'+i} name={x.name} stroke={palette[i]} strokeWidth={2.5} dot={timeline.length<20} isAnimationActive={animated} animationDuration={460} animationBegin={0}/>):style==='line'?<Area type="monotone" dataKey="actual" name={labels[k]} fill="url(#marmoo-fill)" stroke="#741536" dot={timeline.length<20?{r:3,fill:'#fff',strokeWidth:2}:false} strokeWidth={3} isAnimationActive={animated} animationDuration={460} animationBegin={0}/>:<Bar dataKey="actual" name={labels[k]} fill="#791d3c" maxBarSize={52} radius={[4,4,0,0]} isAnimationActive={animated} animationDuration={460} animationBegin={0}/>}
+ {compareOk&&!split&&<Line type="monotone" dataKey="prev" name="База" stroke="#16867c" strokeWidth={2.2} strokeDasharray="5 4" dot={timeline.length===1} isAnimationActive={animated} animationDuration={460} animationBegin={0}/>}
  </ComposedChart></ResponsiveContainer></div>
- <p>{grain==='week'?'Тиждень з понеділка. ':''}Крайні періоди обмежені вибраними датами. {previous&&!compareOk?'Інтервали різної тривалості. Порівняння наведено у підсумках.':''}</p>
+ <p>{grain==='week'?'Тиждень з понеділка. ':''}{grain!=='day'?'Крайні періоди обмежені вибраними датами.':''} {previous&&!compareOk?'Інтервали різної тривалості. Порівняння наведено у підсумках.':''}</p>
  </section>
- <section className="panel movers"><h2>{dim==='date'?'Найвищі значення':previous?'Що змінило виторг':'Лідери за виторгом'}</h2>
+ {dim!=='date'&&now.net>0&&!parts.some(x=>x.now.net<0)?<Breakdown {...{rows,base,dim,bucket,pick}}/>:<section className="panel movers"><h2>{dim==='date'?'Найвищі значення':previous?'Що змінило виторг':'Лідери за виторгом'}</h2>
  <p>{dim==='date'?labels[k]:titles[dim]+(previous?' · зміна в гривнях':'')}</p>
  {(dim==='date'?[...records].filter(r=>r.now[k]!=null).sort((a,b)=>b.now[k]-a.now[k]):movers).slice(0,6).map(r=>{
  const v=dim==='date'?r.now[k]:change(r),peak=dim==='date'?Math.max(...records.map(x=>Math.abs(x.now[k]||0))):Math.abs(change(movers[0]))
  return <button key={r.name} onClick={()=>pick(r.name)}><span>{r.name}</span><b className={v<0?'minus':'plus'}>{v>0&&previous&&dim!=='date'?'+':''}{format(v,dim==='date'?k:'net')}</b><i><u style={{width:Math.abs(v)/(peak||1)*100+'%',background:v<0?'#be593e':'#21877c'}}/></i></button>
- })}</section></div>
+ })}</section>}</div>
+ <Analysts key={'analysts-'+section} {...{rows,base,tx,prevTx,section}}/>
+ {dim!=='date'&&<ShiftTable {...{rows,base,bucket,pick}}/>}
  {costs&&biggest&&now.expense>0&&biggest.v>now.expense*.4&&span(range.from,range.to)>1&&<p className="notice">{short(biggest.d)} провели {format(biggest.v,'expense')} · {format(biggest.v*100/now.expense,'expenseRate')} витрат періоду. Перевірте разові та місячні нарахування перед порівнянням.</p>}
  {costs&&<Ledger tx={tx} base={prevTx} net={now.net} prior={before?.net}/>}
  {dim==='hour'&&<Heat rows={rows} metric={k} pick={(i,h)=>setF({...f,dow:String(i),hour:String(h)})}/>}
- {dim!=='date'&&<Table key={dim} title={titles[dim]} rows={parts} cols={available} metric={k} pick={pick}/>}
+ {dim!=='date'&&<Table key={'dimension-'+dim} title={titles[dim]} rows={parts} cols={available} metric={k} pick={pick}/>}
  <Table title="Динаміка за періодами" rows={compareOk?records:records.map(r=>({...r,before:null}))} cols={available} metric={k} chronological pick={pick}/>
  </>}
  <details className="panel note"><summary><Info size={16}/> Як рахуються показники</summary>
@@ -211,6 +232,10 @@ function Analysis({data,raw,dim,section,range,previous,live,grain,setGrain,f,set
 export default function Finance({live=false,route='dashboard_executive',privateUrl=''}){
  const requested=route.replace('dashboard_','')
  const [section,setSection]=useState(Object.hasOwn(sections,requested)&&(live||!['expenses','discounts'].includes(requested))?requested:'executive')
+ const [menu,showMenu]=useState(false)
+ const [filters,showFilters]=useState(false)
+ const force=useRef(false)
+ useEffect(()=>{const esc=(e:KeyboardEvent)=>{if(e.key==='Escape'){showMenu(false);toggleCalendar(false);showFilters(false)}};window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc)},[])
  const [calendar,toggleCalendar]=useState(false)
  const [raw,setRaw]=useState<Payload>(null)
  const [error,fail]=useState(false),[progress,report]=useState(''),[refresh,bump]=useState(0)
@@ -243,7 +268,8 @@ export default function Finance({live=false,route='dashboard_executive',privateU
     if(!stop)setRaw(p)
    }).catch(()=>!stop&&fail(true))
   }else{
-   details(last,{from,to},costs,s=>{if(!stop)report(s)}).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
+   const refreshNow=force.current;force.current=false
+   details(last,{from,to},costs,s=>{if(!stop)report(s)},refreshNow).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
   }
   return ()=>{stop=true}
  },[last,from,to,costs,refresh,live])
@@ -256,19 +282,30 @@ export default function Finance({live=false,route='dashboard_executive',privateU
   history.replaceState(null,'',location.pathname+'?view=dashboard_'+s+(live&&chosen?'&from='+chosen.from+'&to='+chosen.to:''))
  }
  const params=range?'&from='+range.from+'&to='+range.to:''
- const retry=()=>{clear();setRaw(null);bump(v=>v+1)}
- return <main className="fin"><header><div className="finwrap"><div className="brand"><b>MARMOO</b><span>Олімпійська</span><small>{live?'SYRVE · API':'SYRVE · ЩОДЕННИЙ ЗВІТ'}</small></div>
- <div className="links"><a href={path+'?view=dashboard'}>Feedback BI</a><a href={path+'?view=dashboard_reviews'}>Відгуки ↗</a></div></div></header>
+ const retry=()=>{force.current=true;clear();setRaw(null);bump(v=>v+1)}
+ const active=Object.values(f).filter(Boolean).length
+ const source=data?.origins||[]
+ return <main className="fin">
+ <Sidebar {...{section,changeSection,live,params,privateUrl,open:menu,close:()=>showMenu(false)}}/>
  <div className="finwrap">
- <nav>{Object.entries(sections).map(([s,label])=>!live&&['discounts','expenses'].includes(s)?<a key={s} href={privateUrl+'?view=dashboard_'+s+params}>{label} ↗</a>:<button key={s} aria-current={section===s?'page':undefined} onClick={()=>changeSection(s)}>{label}</button>)}</nav>
- <div className="heading"><div><small>ФІНАНСИ ТА ПРОДАЖІ</small><h1>{section==='executive'?'Огляд закладу':sections[section]}</h1></div>
- <div className="actions">{last&&<span>Дані до {short(last)}.{last.slice(0,4)}</span>}<button onClick={retry} aria-label="Оновити дані"><RefreshCw size={16}/></button>
+ <div className="mobile mast"><button aria-label="Меню" onClick={()=>showMenu(true)}><Menu size={21}/></button><div className="mobileLogo"><img src={asset('marmoo_logo.png')} alt="MARMOO"/></div><span>Олімпійська</span></div>
+ <div className="heading"><div><h1>{section==='executive'?'Огляд закладу':sections[section]}</h1>
+ <div className="dataInfo">{last&&<span>Дані до {short(last)}.{last.slice(0,4)}</span>}
+ {live&&source.length>0&&<span> · {source.map(v=>({archive:'Архів',cache:'Кеш',SYRVE:'SYRVE',background:'Фонове оновлення'})[v]).join(' + ')}</span>}
+ {!live&&<span> · Розрахункова собівартість</span>}</div></div>
+ <div className="actions">{range&&<button aria-expanded={calendar} onClick={()=>toggleCalendar(!calendar)}><CalendarRange size={16}/>{rangeLabel(range)} <ChevronDown size={15}/></button>}
+ {!costs&&<button aria-expanded={filters} onClick={()=>showFilters(!filters)}><SlidersHorizontal size={16}/>Фільтри{active?' · '+active:''}</button>}
+ <button onClick={retry} aria-label="Оновити дані" title={live?'Запитати вибрані блоки повторно в SYRVE':'Оновити дані'}><RefreshCw size={16}/></button>
  {!live&&<a href={privateUrl+'?view=dashboard_'+section+params}>Деталі SYRVE ↗</a>}</div></div>
- {range&&<><button className="fold" aria-expanded={calendar} onClick={()=>toggleCalendar(!calendar)}><CalendarRange size={16}/>{rangeLabel(range)} <ChevronDown size={15}/></button><div className={calendar?'':'collapsed'}><DatesBar range={range} set={choose} end={last} compare={allowed} setCompare={setCompare} grain={grain} setGrain={setGrain} reset={reset}/></div></>}
+ {range&&calendar&&<div className="panel datepanel"><DatesBar range={range} set={choose} end={last} compare={allowed} setCompare={setCompare} grain={grain} setGrain={setGrain} reset={reset}/></div>}
+ {range&&<div className="quick">{[['7 днів',7],['28 днів',28],['90 днів',90]].map(([title,n])=><button key={title} aria-pressed={range.to===last&&range.from===shift(last,1-Number(n))} onClick={()=>{choose({from:max(start,shift(last,1-Number(n))),to:last});setGrain(+n>28?'week':'day')}}>{title}</button>)}
+ <button aria-pressed={range.from===monthStart(last)&&range.to===last} onClick={()=>choose({from:monthStart(last),to:last})}>Цей місяць</button>
+ <button aria-pressed={range.from===start&&range.to===last} onClick={()=>{choose({from:start,to:last});setGrain('month')}}>Вся історія</button>
+ <span>{previous?'Порівняння з '+rangeLabel(previous):'Без порівняння'}</span></div>}
  {prior&&!previous&&<p className="notice">Повної бази до 18.06.2026 немає. Показано лише вибраний період.</p>}
  {last&&last<shift(today(),-1)&&<p className="notice">Останні закриті дні ще не надійшли. Показано доступну історію.</p>}
  {error?<section className="panel empty">Не вдалося отримати або звірити дані. <button onClick={retry}>Повторити</button></section>:(!live?!raw:!data)?<section className="panel empty" role="status"><i className="pulse"/> Завантажуємо й звіряємо дані SYRVE {progress}</section>:data?.missing.length?<section className="panel empty">Відсутні дні · {data.missing.join(', ')}. Оберіть повний період або <button onClick={retry}>Оновіть звіт</button></section>:
- <Analysis {...{data,raw,dim,section,range,previous,live,grain,setGrain,f,setF,metric,setMetric,reset,drillDates:choose}}/>}
+ <Analysis {...{data,raw,dim,section,range,previous,live,grain,setGrain,f,setF,metric,setMetric,reset,filters,drillDates:choose}}/>}
  <footer>MARMOO · Олімпійська · обліковий день SYRVE · Київ
  <a href={path+'?view=dashboard_'+(['discounts','expenses'].includes(section)?'executive':section)+'&classic=1'}>Класичний звіт та аналітика гостей ↗</a></footer>
  </div></main>
