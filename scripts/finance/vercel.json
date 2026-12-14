@@ -1,0 +1,1 @@
+{"functions":{"api/marmoo.js":{"maxDuration":60}},"headers":[{"source":"/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"},{"key":"Referrer-Policy","value":"no-referrer"}]}]}
