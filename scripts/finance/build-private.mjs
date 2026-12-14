@@ -7,7 +7,7 @@ await build({
  define:{'import.meta.env.BASE_URL':JSON.stringify('/'),'process.env.NODE_ENV':JSON.stringify('production')},
  outfile:out+'/board.js',legalComments:'none',charset:'ascii'
 })
-for(const file of ['index.html','vercel.json','api/marmoo.js'])await copyFile('scripts/finance/'+file,out+'/'+file)
+for(const file of ['index.html','vercel.json','api/marmoo.js','api/purchases.js','api/settlement.js'])await copyFile('scripts/finance/'+file,out+'/'+file)
 await writeFile(out+'/package.json',JSON.stringify({type:'module',private:true,dependencies:{'@vercel/functions':'^3.0.0'}}))
 
 
@@ -18,3 +18,16 @@ if(process.env.MARMOO_ARCHIVE_JSON){
  const source=await readFile(file,'utf8')
  await writeFile(file,source.replace('/*PRIVATE_ARCHIVE*/{}',()=>JSON.stringify(seed)))
 }
+
+
+for(const [env,target,marker] of [
+ ['MARMOO_PURCHASES_JSON','purchases','/*PRIVATE_ARCHIVE*/{}'],
+ ['MARMOO_STATEMENTS_JSON','settlement','/*PRIVATE_SETTLEMENTS*/[]']
+]){
+ if(!process.env[env])continue
+ const seed=JSON.parse(await readFile(process.env[env],'utf8'))
+ const file=out+'/api/'+target+'.js'
+ const source=await readFile(file,'utf8')
+ await writeFile(file,source.replace(marker,()=>JSON.stringify(seed)))
+}
+

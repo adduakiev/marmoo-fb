@@ -57,7 +57,8 @@ export const channel=(v:string,flag:string)=>{
 }
 export type Row={family?:string;aliases?:string;variant?:string;date:string;net:number;cost:number;channel?:string;hour?:number;category?:string;dish?:string;code?:string;unit?:string;receipt?:string;orders?:number;qty?:number;gross?:number;disc?:number;extra?:number;returns?:number;raw?:string;orderNum?:number;openTime?:string;duration?:number;delay?:number;way?:number;wait?:number;cook?:number}
 export type Expense={date:string;kind:string;name:string;value:number;glovo?:number}
-export type Data={rows:Row[];expenses:Expense[];missing:string[];origins?:string[]}
+export type Invoice={date:string;code:string;name:string;unit:string;category:string;qty:number;amount:number}
+export type Data={invoices?:Invoice[];rows:Row[];expenses:Expense[];missing:string[];origins?:string[]}
 export function unpack(p:any):Row[]{
  return p.lines.map(([id,item,net,cost,gross,disc,extra,qty,returns,wait,cook])=>{
   const [,date,hour,raw,flag,orderNum,openTime,duration,delay,way]=p.receipts[id]

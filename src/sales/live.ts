@@ -28,7 +28,7 @@ async function read(key:string,refresh:boolean){
  cache.set(key,{value:pending,until:Date.now()+900000})
  return pending
 }
-export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false):Promise<Data>{
+export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false):Promise<Data>{
  const windows=blocks(last,range)
  const sources=new Set<string>()
  let done=0,index=0
@@ -37,6 +37,19 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
   while(index<windows.length){
    const {from,to}=windows[index++]
    const q='from='+from+'&to='+to
+   if(purchases){
+    const report=await read('/api/purchases?'+q,refresh)
+    sources.add(report.meta.source)
+    if(report.meta.rechecking)sources.add('background')
+    if(!Array.isArray(report.lines)||!Array.isArray(report.items))throw Error('Накладні недоступні')
+    result.invoices??=[]
+    for(const [date,id,qty,amount] of report.lines){
+     const [code,name,unit,category]=report.items[id]
+     result.invoices.push({date,qty,amount,code,name,unit,category:category||'Без групи'})
+    }
+    progress(++done+' / '+windows.length)
+    continue
+   }
    const [body,tx]=await Promise.all([read('/api/marmoo?'+q,refresh),costs?read('/api/marmoo?view=expenses&'+q,refresh):null])
    if(!body.lines?.length)throw Error('Позиції недоступні')
    for(const data of [body,tx].filter(Boolean)){
@@ -52,8 +65,11 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
   }
  }
  await Promise.all(Array.from({length:refresh?2:4},worker))
+ if(purchases)return result
  const dates=new Set(result.rows.map(x=>x.date))
  for(let d=range.from;d<=range.to;d=shift(d,1))if(!dates.has(d))result.missing.push(d)
  result.origins=[...sources]
  return result
 }
+
+

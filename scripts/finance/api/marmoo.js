@@ -58,8 +58,10 @@ const safe=v=>{
 }
 const valid=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&new Date(d).toJSON()?.slice(0,10)===d
 const time='DateTime.DateTyped'
+// TRANSACTIONS uses timestamps. Include the final day up to, but excluding, midnight of the next day.
+const postingRange=(from,to)=>({...period(time,from,new Date(Date.parse(to)+86400000).toISOString().slice(0,10)),includeHigh:false})
 async function expenses(query,from,to){
- const data=await query('TRANSACTIONS',[period(time,from,to),only('Organization',org)],
+ const data=await query('TRANSACTIONS',[postingRange(from,to),only('Organization',org)],
   [time,'Organization','Account.Type','Account.Name','Contr-Account.Name','Counteragent.Name'],['Sum.ResignedSum'])
  const groups=new Map()
  data.filter(r=>['EXPENSES','COST_OF_GOODS_SOLD'].includes(r['Account.Type'])).forEach(r=>{
@@ -133,7 +135,7 @@ export default async function handler(req,res){
  try{
   const kind=view==='qa'?'lines':view
   const id=from+'_'+to+'_'+kind
-  const scope='marmoo:v4:'+store+':'+id
+  const scope=(kind==='expenses'?'marmoo:tx:v5:':'marmoo:v4:')+store+':'+id
   const forced=req.query.refresh==='1'
   let source='SYRVE',value
   if(!forced){
@@ -142,7 +144,7 @@ export default async function handler(req,res){
     if(encrypted){value=unseal(encrypted,scope);source='cache'}
    }catch{}
    if(!value&&Object.hasOwn(seed,id)){
-    value={body:JSON.parse(gunzipSync(Buffer.from(seed[id],'base64')).toString()),asOf:fixedAt}
+    value={body:JSON.parse(gunzipSync(Buffer.from(seed[id],'base64')).toString()),asOf:kind==='expenses'?(seed.ledgerAsOf||fixedAt):fixedAt}
     source='archive'
    }
   }
@@ -156,6 +158,7 @@ export default async function handler(req,res){
   return res.json({...body,meta})
  }catch(e){res.status(502).json({error:/^(auth|report|data|metric|label|ledger|scope|order|duplicate|coverage|checks|control)( |$)/.test(e.message)?e.message:'source'})}
 }
+
 
 
 
