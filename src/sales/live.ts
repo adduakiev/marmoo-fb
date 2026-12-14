@@ -1,3 +1,4 @@
+import {unpackIngredients} from './ingredients'
 import {start,shift,max,min,unpack,ledger,type Data,type Dates} from './economics'
 
 // Align requests to the sealed historical partitions, then to calendar weeks.
@@ -28,7 +29,7 @@ async function read(key:string,refresh:boolean){
  cache.set(key,{value:pending,until:Date.now()+900000})
  return pending
 }
-export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false):Promise<Data>{
+export async function details(last:string,range:Dates,costs:boolean,progress:(s:string)=>void,refresh=false,purchases=false,ingredients=false):Promise<Data>{
  const windows=blocks(last,range)
  const sources=new Set<string>()
  let done=0,index=0
@@ -37,7 +38,7 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
   while(index<windows.length){
    const {from,to}=windows[index++]
    const q='from='+from+'&to='+to
-   if(purchases){
+   if(purchases||ingredients){
     const report=await read('/api/purchases?'+q,refresh)
     sources.add(report.meta.source)
     if(report.meta.rechecking)sources.add('background')
@@ -47,8 +48,15 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
      const [code,name,unit,category]=report.items[id]
      result.invoices.push({date,qty,amount,code,name,unit,category:category||'Без групи'})
     }
-    progress(++done+' / '+windows.length)
-    continue
+    if(ingredients){
+     const usage=await read('/api/ingredients?'+q,refresh)
+     sources.add(usage.meta.source)
+     if(usage.meta.rechecking)sources.add('background')
+     result.postings??=[]
+     for(const x of unpackIngredients(usage))result.postings.push(x)
+    }
+    if(purchases)progress(++done+' / '+windows.length)
+    if(purchases)continue
    }
    const [body,tx]=await Promise.all([read('/api/marmoo?'+q,refresh),costs?read('/api/marmoo?view=expenses&'+q,refresh):null])
    if(!body.lines?.length)throw Error('Позиції недоступні')
@@ -64,12 +72,15 @@ export async function details(last:string,range:Dates,costs:boolean,progress:(s:
    progress(++done+' / '+windows.length)
   }
  }
+ const cards=ingredients?read('/api/ingredients?view=cards',refresh).then(x=>x.cards).catch(()=>null):null
  await Promise.all(Array.from({length:refresh?2:4},worker))
+ if(ingredients)result.cards=await cards
  if(purchases)return result
  const dates=new Set(result.rows.map(x=>x.date))
  for(let d=range.from;d<=range.to;d=shift(d,1))if(!dates.has(d))result.missing.push(d)
  result.origins=[...sources]
  return result
 }
+
 
 

@@ -1,3 +1,4 @@
+import Ingredients from './IngredientsReport'
 import ChannelResult from './ChannelResult'
 import DishScenario from './DishScenario'
 import Purchases from './Purchases'
@@ -16,7 +17,7 @@ type Props={section:string;data:Data;range:Dates;previous:Dates|null;grain:strin
 export default function ReportLab({section,data,range,previous,grain,setGrain}:Props){
  const [channel,setChannel]=useState(section==='glovo'?'Glovo':'')
  const {from,to}=range
- const source=useMemo(()=>['scenario','engineering','basket','receipts','glovo'].includes(section)?catalog(data.rows):data.rows,[data,section])
+ const source=useMemo(()=>['ingredients','scenario','engineering','basket','receipts','glovo'].includes(section)?catalog(data.rows):data.rows,[data,section])
  const [rows,base,tx,prevTx,channels]=useMemo(()=>{
   const rows=source.filter(r=>within(r,range))
   const base=previous?source.filter(r=>within(r,previous)):[]
@@ -28,11 +29,12 @@ export default function ReportLab({section,data,range,previous,grain,setGrain}:P
  if(section==='losses')return <LossReport {...{rows,base,tx,prevTx,grain,setGrain}}/>
  return <>
  <div className="line labtools">
- {section==='contribution'?<strong>Усі канали · Олімпійська</strong>:section==='purchases'?<strong>Прибуткові накладні · SYRVE</strong>:section!=='glovo'?<label className="ff">Канал продажів<select value={channel} onChange={e=>setChannel(e.target.value)}><option value="">Усі канали</option>{Array.from(new Set([...channels,channel].filter(Boolean))).map(v=><option key={v}>{v}</option>)}</select></label>:<strong>Glovo · модель виплати</strong>}
+ {section==='ingredients'?<strong>Продажі та складські списання · усі канали</strong>:section==='contribution'?<strong>Усі канали · Олімпійська</strong>:section==='purchases'?<strong>Прибуткові накладні · SYRVE</strong>:section!=='glovo'?<label className="ff">Канал продажів<select value={channel} onChange={e=>setChannel(e.target.value)}><option value="">Усі канали</option>{Array.from(new Set([...channels,channel].filter(Boolean))).map(v=><option key={v}>{v}</option>)}</select></label>:<strong>Glovo · модель виплати</strong>}
  {!['engineering','basket'].includes(section)&&<div className="seg">{[['day','Дні'],['week','Тижні'],['month','Місяці']].map(([v,t])=><button key={v} aria-pressed={grain===v} onClick={()=>setGrain(v)}>{t}</button>)}</div>}
  </div>
- {section==='purchases'?<Purchases {...{range,previous,grain}} items={data.invoices||[]}/>:section==='scenario'?<DishScenario {...{rows,base,grain}}/>:section==='contribution'?<><ChannelResult {...{rows,base,tx,prevTx,grain,from,to}}/><Settlement {...{rows,tx,from,to}}/></>:section==='speed'?<ServiceTimes {...{rows,base,grain}}/>:section==='basket'||section==='engineering'?<MenuLab rows={rows} base={base} mode={section}/>:<ReceiptReport {...{rows,base,grain,tx,from,to}} glovo={section==='glovo'}/>}
+ {section==='ingredients'?<Ingredients {...{rows,base,range,previous,grain,data}}/>:section==='purchases'?<Purchases {...{range,previous,grain}} items={data.invoices||[]}/>:section==='scenario'?<DishScenario {...{rows,base,grain}}/>:section==='contribution'?<><ChannelResult {...{rows,base,tx,prevTx,grain,from,to}}/><Settlement {...{rows,tx,from,to}}/></>:section==='speed'?<ServiceTimes {...{rows,base,grain}}/>:section==='basket'||section==='engineering'?<MenuLab rows={rows} base={base} mode={section}/>:<ReceiptReport {...{rows,base,grain,tx,from,to}} glovo={section==='glovo'}/>}
  </>
 }
+
 
 

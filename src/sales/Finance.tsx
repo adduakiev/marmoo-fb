@@ -1,3 +1,4 @@
+import {ClipboardList} from 'lucide-react'
 import {Calculator,Scale,Boxes} from 'lucide-react'
 import {catalog} from './dishCatalog'
 import DishGroups from './DishGroups'
@@ -12,10 +13,10 @@ import {rates,today,start,shift,days,weekday,monday,monthStart,monthEnd,prevMont
 import {Spark,Analysts,Breakdown,ShiftTable,asset} from './FinanceWidgets'
 import './finance.css'
 import './studio.css'
-const labs=['contribution','scenario','purchases','receipts','glovo','anomalies','engineering','basket','losses','speed']
+const labs=['ingredients','contribution','scenario','purchases','receipts','glovo','anomalies','engineering','basket','losses','speed']
 const restricted=[...labs,'discounts','expenses']
 const headings={executive:'Аналітика',receipts:'Результат',engineering:'Меню та час',discounts:'Фінанси'}
-const icons={contribution:Scale,scenario:Calculator,purchases:Boxes,receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
+const icons={ingredients:ClipboardList,contribution:Scale,scenario:Calculator,purchases:Boxes,receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
 function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  return <>{open&&<button className="veil" onClick={close} aria-label="Закрити меню"/>}<aside className={'rail '+(open?'open':'')}>
  <div className="logo"><img src={asset('marmoo_logo.png')} alt="MARMOO"/><button onClick={close} className="mobile"><X size={19}/></button></div>
@@ -32,7 +33,7 @@ function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  </aside></>
 }
 
-const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',receipts:'Економіка чека',contribution:'Економіка каналів',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',scenario:'Сценарії страв',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',discounts:'Знижки',expenses:'Витрати',purchases:'Закупівлі',losses:'Втрати'}
+const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',receipts:'Економіка чека',contribution:'Економіка каналів',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',ingredients:'Склад страв',scenario:'Сценарії страв',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',discounts:'Знижки',expenses:'Витрати',purchases:'Закупівлі',losses:'Втрати'}
 const dimensions={executive:'channel',sales:'date',menu:'dish',categories:'category',channels:'channel',daypart:'hour',weekday:'weekday',discounts:'category',expenses:'date'}
 const titles={channel:'Канали',dish:'Страви',category:'Групи страв',hour:'Години відкриття чека',weekday:'Дні тижня',date:'Періоди'}
 const path='https://adduakiev.github.io/marmoo-fb/'
@@ -268,6 +269,7 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  const [data,save]=useState<Data>(null)
  const range=chosen||(last?initialRange(last):null)
  const advanced=labs.includes(section)
+ const ingredients=section==='ingredients'
  const purchases=section==='purchases'
  const costs=['contribution','expenses','losses','anomalies','glovo'].includes(section)
  const dim=dimensions[section]
@@ -289,10 +291,10 @@ export default function Finance({live=false,route='dashboard_executive',privateU
    }).catch(()=>!stop&&fail(true))
   }else{
    const refreshNow=force.current;force.current=false
-   details(last,{from,to},costs,s=>{if(!stop)report(s)},refreshNow,purchases).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
+   details(last,{from,to},costs,s=>{if(!stop)report(s)},refreshNow,purchases,ingredients).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
   }
   return ()=>{stop=true}
- },[last,from,to,costs,refresh,live,purchases])
+ },[last,from,to,costs,refresh,live,purchases,ingredients])
  const reset=()=>{choose(null);setF(initial);setGrain('day');setCompare('auto')}
  const changeSection=(s:string)=>{
   if(!live&&dim!==dimensions[s])setF({...initial,dow:f.dow})
@@ -331,6 +333,7 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  <a href={path+'?view=dashboard_'+(restricted.includes(section)?'executive':section)+'&classic=1'}>Класичний звіт та аналітика гостей ↗</a></footer>
  </div></main>
 }
+
 
 
 
