@@ -54,7 +54,7 @@ export function history(data:Data){
  const ok=!!data.pnl&&consistent(rows,data.pnl,period)
  const posted=(data.postings||[]).filter(x=>within(x,period))
  const parts=posted.length&&!audit(rows,posted).length?posted.flatMap(x=>x.parts):[]
- const channels=Array.from(new Set(rows.map(x=>x.channel))).sort()
+ const channels=Array.from(new Set(data.rows.map(x=>x.channel))).sort()
  return {end,period,rows:catalog(rows),channels,parts,guests:hall(data,rows,period),ok,
   loss:ok?statement(data.pnl,period).v.loss:null,error:error(data.rows,end)}
 }
@@ -67,14 +67,17 @@ function breakdown(rows:Row[],by:(x:Row)=>string,w:(x:Row)=>number){
 }
 export function project(h:History,range:Dates,delta:number,c=''){
  if(!h||!range.from||!range.to||!(range.from>h.end&&range.to>=range.from&&span(range.from,range.to)<=92)||!Number.isFinite(delta)||Math.abs(delta)>100)return null
- const w=factors(range,delta)
+ return segment(h,range,delta,c,false)
+}
+function segment(h:History,range:Dates,delta:number,c:string,actual:boolean){
+ const w=actual?()=>1:factors(range,delta)
  const rows=c?h.rows.filter(x=>x.channel===c):h.rows
  const visits=h.guests&&(!c||c==='Зал')?h.guests:null
  const history=track(rows)
  const timeline=dates(range).map(date=>{
-  const same=history.filter(x=>weekday(x.date)===weekday(date))
-  const mul=(1+delta/100)/4
-  return {date,count:mul*sum(same,x=>x.count),sales:mul*sum(same,x=>x.net),
+  const same=history.filter(x=>actual?x.date===date:weekday(x.date)===weekday(date))
+  const mul=actual?1:(1+delta/100)/4
+  return {date,actual,count:mul*sum(same,x=>x.count),sales:mul*sum(same,x=>x.net),
    guests:visits?mul*sum(same,x=>visits.get(x.date)||0):null}
  })
  const count=sum(timeline,x=>x.count),sales=sum(timeline,x=>x.sales)
@@ -89,7 +92,55 @@ export function project(h:History,range:Dates,delta:number,c=''){
   id,name:xs[0].name,unit:xs[0].unit,code:xs[0].code,qty:sum(xs,x=>x.qty*w(x)),amount:sum(xs,x=>x.cost*w(x))
  })).filter(x=>x.qty>0).sort((a,b)=>b.amount-a.amount)
  return {timeline,count,sales,guests,channels,dishes,hours,materials,avg:count>0?sales/count:null,
-  loss:c||h.loss==null?null:h.loss/28*timeline.length*(1+delta/100)}
+  loss:c||h.loss==null?null:actual?h.loss:h.loss/28*timeline.length*(1+delta/100)}
+}
+
+
+type Segment=ReturnType<typeof segment>
+function pairs<T>(a:T[],b:T[],key:(x:T)=>string){
+ const left=new Map(a.map(x=>[key(x),x])),right=new Map(b.map(x=>[key(x),x]))
+ return Array.from(new Set([...left.keys(),...right.keys()]),id=>({a:left.get(id),b:right.get(id)}))
+}
+function totals(left:Segment['channels'],right:Segment['channels']){
+ return pairs(left,right,x=>x.label).map(({a,b})=>({
+  label:(a||b).label,actual:a?.sales||0,future:b?.sales||0,
+  count:(a?.count||0)+(b?.count||0),sales:(a?.sales||0)+(b?.sales||0)
+ }))
+}
+// A reference forecast for closed dates only uses information before the first selected day.
+function reference(data:Data,r:Dates,c:string){
+ const period={from:shift(r.from,-28),to:shift(r.from,-1)}
+ const prior=data.rows.filter(x=>within(x,period))
+ if(!complete(prior,period)||!data.pnl||!consistent(prior,data.pnl,period))return null
+ const days=track(c?prior.filter(x=>x.channel===c):prior)
+ const perDay=dates(r).map(date=>sum(days.filter(x=>weekday(x.date)===weekday(date)),x=>x.net)/4)
+ return {period,perDay,sales:sum(perDay,x=>x)}
+}
+export function selectedPeriod(data:Data,h:History,r:Dates,delta:number,c=''){
+ if(!h||![r.from,r.to].every(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&new Date(d).toJSON()?.slice(0,10)===d)
+  ||r.to<r.from||span(r.from,r.to)>92||!Number.isFinite(delta)||Math.abs(delta)>100)return null
+ const closed=r.from<=h.end?{from:r.from,to:r.to<h.end?r.to:h.end}:null
+ const next=r.to>h.end?{from:r.from>h.end?r.from:shift(h.end,1),to:r.to}:null
+ const facts=closed?data.rows.filter(x=>within(x,closed)):[]
+ if(closed&&(!complete(facts,closed)||data.missing?.some(d=>d>=closed.from&&d<=closed.to)
+    ||!data.pnl||!consistent(facts,data.pnl,closed)))return null
+ // Unify aliases once, but never count a historical receipt as part of the forecast twice.
+ const combined=catalog([...facts,...h.rows])
+ const actual=closed?segment({...h,rows:combined.slice(0,facts.length),parts:[],guests:hall(data,facts,closed),
+  loss:statement(data.pnl,closed).v.loss},closed,0,c,true):null
+ const future=next?project({...h,rows:combined.slice(facts.length)},next,delta,c):null
+ const baseline=closed?reference(data,closed,c):null
+ const parts=[actual,future].filter(Boolean)
+ const timeline=parts.flatMap(p=>p.timeline)
+ const count=sum(parts,x=>x.count),sales=sum(parts,x=>x.sales)
+ const guests=parts.every(x=>x.guests!=null)?sum(parts,x=>x.guests):null
+ const loss=parts.every(x=>x.loss!=null)?sum(parts,x=>x.loss):null
+ const channels=totals(actual?.channels||[],future?.channels||[]).sort((a,b)=>b.sales-a.sales)
+ const hours=totals(actual?.hours||[],future?.hours||[]).sort((a,b)=>a.label.localeCompare(b.label))
+ const dishes=pairs(actual?.dishes||[],future?.dishes||[],x=>x.id).map(({a,b})=>({
+  ...(a||b),actual:a?.qty||0,future:b?.qty||0,qty:(a?.qty||0)+(b?.qty||0),sales:(a?.sales||0)+(b?.sales||0)
+ })).sort((a,b)=>b.sales-a.sales)
+ return {actual,future,closed,next,baseline,timeline,count,sales,guests,loss,channels,hours,dishes,avg:count?sales/count:null}
 }
 
 // The monthly budget covers the establishment, independently of the drill-down filters.
@@ -126,4 +177,5 @@ export function monthly(data:Data,h:History,delta:number){
  const operating=income-cogs-opex
  return {...simple,pnl:{income,cogs,opex,operating,base:base.from,loss:now.v.loss,projectedLoss:now.v.loss+ref.v.loss*future/ref.sales}}
 }
+
 
