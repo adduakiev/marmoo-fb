@@ -1,0 +1,40 @@
+.fin .pe{min-width:0}.fin .pe p{font:13px/1.55 Arial,sans-serif;margin:9px 0 0;color:#675c61}
+.fin .peTools,.fin .peChips,.fin .peTitle,.fin .pePicker,.fin .peLegend,.fin .peTrial label,.fin .pePair{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0;font-size:13px}
+.fin .peTools :is(select,input),.fin .pePicker select,.fin .peTrial input[type=number]{font:14px Arial,sans-serif;background:white;border:1px solid var(--line);padding:10px;border-radius:10px;max-width:100%;width:auto;min-width:0}
+.fin .peTools input{flex:1 1 190px}.fin .peTools select{max-width:280px}
+.fin .pePicker{background:#eee9e4;border-radius:13px;padding:11px 15px;justify-content:space-between}
+.fin .pePicker label{display:flex;align-items:center;gap:10px;flex:1 1 300px;min-width:0}
+.fin .pePicker select{flex:1;min-width:0;font-weight:bold;color:var(--wine)}
+.fin .peChips{gap:7px}.fin .peChips b{margin-right:7px}
+.fin .peChips button{border-radius:18px;padding:7px 12px;font-size:12px}
+.fin .peChips button[aria-pressed=true]{background:var(--wine);color:white;border-color:var(--wine)}
+.fin .peTitle{justify-content:space-between;margin:19px 0 12px}.fin .peTitle small{color:#776c70;font:12px Arial,sans-serif}
+.fin .peTitle h2{font-size:21px;line-height:1.28;margin-top:4px}
+.fin .peTag{background:#f0eeec;border-radius:8px;color:#66595f;font:600 12px Arial,sans-serif;display:inline-block;padding:6px 9px}
+.fin .peTag.test{background:#ffe8cc;color:#864517}.fin .peTag.keep{background:#e0f1e8;color:#056550}
+.fin .peCards,.fin .peEffects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fin .peCards>div{border-radius:16px;background:white;border:1px solid var(--line);padding:16px;color:#69595e;font-size:13px;overflow-wrap:anywhere}
+.fin .peCards strong,.fin .peGoal strong{display:block;font:bold clamp(19px,1.85vw,28px)/1.3 Arial,sans-serif;letter-spacing:-.7px;margin:6px 0;color:var(--ink)}
+.fin .peCards>div:first-child{background:var(--wine);color:#ffdfcf;border-color:var(--wine)}.fin .peCards>div:first-child strong{color:white}
+.fin .peCards span,.fin .peLegend{font:12px Arial,sans-serif}
+.fin .peGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(318px,1fr);gap:14px}
+.fin .peLegend>*:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:#bfb2bb;margin-right:5px}
+.fin .peLegend b:before{background:#18796e}.fin .peLegend em{font-style:normal}.fin .peLegend em:before{background:#ad4429;width:14px;height:3px;vertical-align:middle}
+.fin .pePlot{height:225px;min-width:0}.fin .pe .line h2{line-height:1.22}
+.fin .peTrial input[type=number]{width:116px}.fin .peTrial label,.fin .pePair{justify-content:space-between}
+.fin .peTrial input[type=range]{width:100%;accent-color:var(--teal);margin:0}
+.fin .peGoal{border-radius:14px;background:#e5f3ed;color:#15574f;font:13px/1.45 Arial,sans-serif;padding:15px}
+.fin .peGoal strong{color:var(--teal)}.fin .pePair{padding-bottom:9px;border-bottom:1px solid var(--line)}
+.fin .peEffects>div{position:relative;border-bottom:4px solid #f2ede8;padding:18px 0 11px;font-size:13px}.fin .peEffects b{display:block;font:bold 18px Arial,sans-serif;margin:6px 0 0}.fin .peEffects i{position:absolute;left:0;bottom:-4px;height:4px;border-radius:4px}
+.fin .pe table td:first-child{text-align:left;min-width:190px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
+.fin .pe table button[aria-pressed=true]{color:var(--teal)}.fin .pe summary{font-weight:600;color:var(--wine)}
+.fin #peList,.fin #peFocus{scroll-margin-top:75px}
+@media(max-width:1110px){.fin .peGrid{grid-template-columns:100%;gap:0}.fin .peCards,.fin .peEffects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.fin .peTools select,.fin .peTools input{max-width:100%;flex:1 1 135px}.fin .pePicker label{flex-direction:column;align-items:start}.fin .pePicker select{width:100%}.fin .peCards>div{font-size:12px;padding:12px}.fin .peTitle h2{font-size:18px}.fin .pe table th:first-child,.fin .pe table td:first-child{white-space:normal;min-width:129px;max-width:140px}.fin .pe table button{font-size:12px}.fin .pe .seg button{padding:7px 9px}.fin .peChips b{width:100%}.fin .peChips button{font-size:11px;padding:7px 9px}.fin .pePlot{height:208px}}
+
+.fin .peGroup{display:grid;grid-template-columns:1.55fr repeat(3,1fr);gap:8px;margin:14px 0 0}
+.fin .peGroup>div{padding:13px;background:#f8f6f3;border-radius:11px;font:13px Arial,sans-serif}
+.fin .peGroup b{display:block;font-size:16px;margin-top:7px}
+@media(max-width:1100px){.fin .peGroup{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.fin .peGroup>div{padding:9px}.fin .peGroup b{font-size:14px}}
+

@@ -1,0 +1,40 @@
+.fin .quickMobile{display:none}
+.fin .brief{min-width:0}
+.fin .brief p,.fin .brief small{font-size:13px;line-height:1.45;color:var(--gray)}
+.fin .brief>.line{margin:15px 0}
+.fin .brief textarea{width:100%;min-height:200px}
+.fin .brHero,.fin .brGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:16px 0}
+.fin .brHero{background:#581924;color:#fff;border-radius:21px;padding:26px;align-items:center}
+.fin .brHero strong{display:block;font:600 clamp(32px,4vw,56px) Arial,sans-serif;letter-spacing:-1.5px;margin:10px 0}
+.fin .brHero :is(small,p,span){color:#f3dfdb;margin-bottom:0}
+.fin .brBridge{padding:18px;border-radius:15px;background:#ffffff10}
+.fin .brBridge div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #ffffff25;margin-top:9px}
+.fin .brCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.fin .brCards>div{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;color:var(--gray);font-size:13px}
+.fin .brCards b{display:block;color:var(--ink);font:600 clamp(18px,1.75vw,30px) Arial,sans-serif;margin:10px 0}
+.fin .brGrid>.panel{min-width:0;margin:0}
+.fin .brRow{margin:16px 0}
+.fin .brRow div{display:grid;grid-template-columns:1fr auto 95px;align-items:center;gap:5px}
+.fin .brRow span{text-align:right}
+.fin .brRow i,.fin .brRow u{display:block;height:6px;border-radius:12px;background:#f3eeed;margin-top:6px}
+.fin .brRow u{background:var(--teal)}
+.fin .brRow:first-of-type u{background:var(--wine)}
+.fin button.brAction{display:flex;width:100%;align-items:center;justify-content:space-between;height:auto;padding:14px 0;gap:12px;text-align:left;white-space:normal;line-height:1.45;border:none;border-bottom:1px solid var(--line);border-radius:0;color:var(--gray)}
+.fin button.brAction:hover{background:#faf7f4}
+.fin .brAction svg{flex-shrink:0}
+.fin .brAction b{display:block;font-size:15px;color:var(--wine);margin-bottom:4px}
+.fin .brTeam summary{cursor:pointer;color:var(--wine);font-weight:600;padding:10px 0;border-top:1px solid var(--line)}
+.fin .brTeam .scroll{max-height:340px;overflow:auto}
+@media(max-width:1110px){.fin .brCards{grid-template-columns:repeat(3,minmax(0,1fr))}.fin .brGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+.fin .brCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fin .brCards>div{padding:13px}
+.fin .brCards>div:last-child{grid-column:1/-1}
+.fin .brHero{grid-template-columns:minmax(0,1fr);padding:18px}
+.fin .brBridge{padding:14px}
+.fin .brRow div{grid-template-columns:1fr auto 80px;font-size:13px}
+.fin .finwrap:has(.quickMobile){padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+.fin nav.quickMobile{display:grid;position:fixed;bottom:0;left:0;right:0;z-index:25;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #481e270a}
+.fin nav.quickMobile button{color:var(--wine);border:0;padding:6px 0;display:flex;flex-direction:column;gap:4px;height:auto;font-size:12px}
+.fin nav.quickMobile button[aria-current=page]{background:var(--ice);color:#144c47}
+}

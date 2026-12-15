@@ -1,0 +1,23 @@
+.fin .opReport{min-width:0;margin-top:18px}
+.fin .opReport .seg{flex-wrap:wrap;max-width:100%}
+.fin .opReport>.seg{background:#e9e5e3;padding:4px;display:inline-flex}
+.fin .opReport .seg button[aria-pressed=true]{background:white;color:var(--wine)}
+.fin .opReport p{font-size:13px;line-height:1.5;color:var(--gray);margin:13px 0}
+.fin .opFields,.fin .opCall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.fin .opFields label{display:grid;gap:6px;font-size:13px;color:var(--gray);flex:1 1 130px;max-width:250px;min-width:0;align-self:flex-end}
+.fin .opFields input,.fin .opFields select{width:100%;min-width:0;background:white;padding:9px 10px;border:1px solid #e2d9d8;border-radius:10px;height:40px;font:500 14px Marmoo,Arial,sans-serif;color:var(--ink)}
+.fin .opFields [aria-invalid=true]{border-color:#bf462a}
+.fin .opReport .opCall{justify-content:space-between;background:#ecf6f3;color:#19534a;padding:16px;border-radius:12px;line-height:1.4}
+.fin .opCards{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
+.fin .opCards>div{border-radius:14px;background:#f7f6f4;color:var(--gray);font-size:13px;padding:16px;overflow-wrap:anywhere}
+.fin .opCards strong{display:block;color:var(--ink);font:600 clamp(20px,1.7vw,30px) Arial,sans-serif;letter-spacing:-.8px;margin:9px 0}
+.fin .opCards>div:first-child,.fin .opCards>div:first-child strong{background:var(--wine);color:white}
+.fin .opReport .scroll{overflow:auto;max-height:510px}
+.fin .opReport table{width:100%;font-variant-numeric:tabular-nums}
+.fin .opReport th:first-child,.fin .opReport .opItems{white-space:normal;text-align:left;max-width:320px;min-width:154px}
+.fin .opReport .opItems{min-width:260px}
+.fin .opReport .opHot{background:#fdf0e9;color:#a43b20}
+.fin .opReport th i{height:5px;background:var(--teal);display:block;border-radius:4px;margin-top:5px;transition:width .25s}
+@media(max-width:1080px){.fin .opCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.fin .opFields label{max-width:100%;flex-basis:126px}.fin .opCards>div{padding:11px;font-size:12px}.fin .opCards strong{font-size:18px}.fin .opReport th:first-child{min-width:112px}.fin .opFields input,.fin .opFields select{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.fin .opReport th i{transition:none}}

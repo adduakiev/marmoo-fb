@@ -16,6 +16,7 @@ import ExecutiveSignals from './components/ExecutiveSignals.tsx';
 import DataQualityPanel from './components/DataQualityPanel.tsx';
 import { FilterProvider } from './context/FilterContext.tsx';
 import './index.css';
+import Finance from './sales/Finance';
 
 type RouteName = 'form' | 'dashboard' | 'dashboard_reviews' | 'dashboard_sales' | 'dashboard_menu' | 'dashboard_channels' | 'dashboard_executive' | 'dashboard_daypart' | 'dashboard_weekday' | 'dashboard_categories';
 type IntelligenceRoute = Exclude<RouteName, 'form'>;
@@ -69,6 +70,10 @@ function RouteRoot() {
       window.removeEventListener('popstate', syncRoute);
     };
   }, []);
+  // The historical reports remain available without mixing guest cohorts into current sales.
+  if (route.startsWith('dashboard_') && route !== 'dashboard_reviews' && new URLSearchParams(location.search).get('classic') !== '1') {
+    return <Finance key={route} route={route} privateUrl="https://syrve-bi-da3t5gfoz-adduakiev-9572s-projects.vercel.app/" />;
+  }
   if (route === 'dashboard_reviews') return <IntelligenceShell route={route}><ReviewManagementDashboard /></IntelligenceShell>;
   if (route === 'dashboard_categories') return <IntelligenceShell route={route}><CategoryDashboard /></IntelligenceShell>;
   if (route === 'dashboard_weekday') return <IntelligenceShell route={route}><WeekdayDashboard /></IntelligenceShell>;
@@ -88,3 +93,17 @@ createRoot(document.getElementById('root')!).render(
     </FilterProvider>
   </StrictMode>
 );
+
+
+
+
+
+
+
+
+
+
+
+
+
+

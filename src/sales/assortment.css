@@ -1,0 +1,61 @@
+.fin #amTable,.fin #amReview,.fin #amSelection,.fin #amGroup{scroll-margin-top:76px}
+.fin .am{color:var(--ink);min-width:0}
+.fin .am p{line-height:1.45;color:var(--gray);font-size:13px;margin:10px 0}
+.fin .amTools,.fin .amLegend,.fin .amFlow{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:14px 0}
+.fin .amTools label,.fin .amSelect label{display:grid;min-width:0;gap:6px;color:var(--gray);font-size:13px}
+.fin .amTools label:nth-child(2){flex:1 1 250px}
+.fin .am :is(select,input[type=search]){background:white;border:1px solid #ddd5d4;color:var(--ink);border-radius:10px;font:500 14px Marmoo,Arial,sans-serif;min-width:0;width:100%;height:40px;max-width:100%;padding:8px 12px;text-overflow:ellipsis}
+.fin .am input[type=search]{width:280px}
+.fin .am .seg{flex-wrap:wrap}
+.fin .amCards,.fin .amGrid,.fin .amSelect{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+.fin .amCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fin .amGrid>.panel{margin:0;min-width:0}
+.fin .amCards>div{color:var(--gray);font-size:13px;padding:18px 20px;background:#fff;border-radius:16px;border:1px solid var(--line)}
+.fin .amCards strong,.fin .amResult strong{display:block;font:600 clamp(21px,2.05vw,34px) Arial,sans-serif;letter-spacing:-1px;color:var(--ink);margin:10px 0}
+.fin .amCards>div:first-child{background:var(--wine);color:#f4dadd}
+.fin .amCards>div:first-child strong{color:#fff}
+.fin .am .amWarn,.fin .amFlow,.fin .amSignal,.fin .amResult{padding:15px 18px;background:#f8f5f0;border-radius:12px;line-height:1.4}
+.fin .am .amWarn{color:#794b19;background:#fff0d8}
+.fin .amFlow{justify-content:space-around}
+.fin .amFlow b{font:600 19px Arial,sans-serif;display:inline-block;padding-left:8px}
+.fin .amBar{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.fin .amBar i{width:96px;position:relative;background:#f1efee;height:7px;border-radius:6px}
+.fin .amBar i:after{content:"";position:absolute;left:50%;top:-3px;height:13px;border-left:1px solid #a99392}
+.fin .amBar u{position:absolute;height:100%;border-radius:4px;transition:width .3s,left .3s}
+.fin .am .scroll{max-height:520px;overflow:auto}
+.fin .am table{width:100%;font-variant-numeric:tabular-nums}
+.fin .am table :is(td,th):first-child{text-align:left;min-width:165px;max-width:300px;white-space:normal}
+.fin .am td button{white-space:normal;height:auto;display:flex;align-items:center;gap:4px;padding:6px;text-align:left;line-height:1.3;color:var(--wine);background:transparent;border:0}
+.fin .am td button svg{flex-shrink:0}
+.fin .am td button[aria-pressed=true],.fin .am td button:hover{background:#f6e8ea;border-radius:8px}
+.fin .am td button:disabled{color:var(--gray);cursor:default}
+.fin .amLegend b{display:inline-flex;align-items:center;font-weight:500;gap:6px}
+.fin .amLegend b:before{content:"";width:9px;height:9px;background:#7c2441;border-radius:50%;flex-shrink:0}
+.fin .amLegend b:nth-child(2):before{background:#148575}
+.fin .amPlot{height:220px;min-width:0}
+.fin .amSignal p:last-child{margin-bottom:0}
+.fin .amPair,.fin .amSim label{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.fin .amPair b{white-space:nowrap}
+.fin .amSim label{border:0;margin-top:12px}
+.fin .amSim input[type=range]{accent-color:var(--teal);width:100%;padding:0;cursor:pointer}
+.fin .amResult{background:#edf6f4;margin:18px 0 6px}
+.fin .amResult strong{font-size:26px}
+.fin .am .plus{color:var(--teal)}
+.fin .am .minus{color:#a53b22}
+.fin .am summary{color:var(--wine);font-weight:600;cursor:pointer;margin-top:18px}
+@media(max-width:1120px){
+ .fin .amCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fin .amGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+ .fin .amSelect{grid-template-columns:minmax(0,1fr)}
+ .fin .amCards{gap:8px}
+ .fin .amCards>div{padding:13px 10px;font-size:12px}
+ .fin .amCards strong{font-size:20px}
+ .fin .amTools label,.fin .am input[type=search]{flex:1 1 100%}
+ .fin .am table :is(td,th):first-child{min-width:135px}
+ .fin .amFlow{align-items:stretch;flex-direction:column;gap:5px}
+ .fin .amFlow b{float:right}
+ .fin .amPair{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.fin .amBar u{transition:none}}
