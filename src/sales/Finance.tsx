@@ -1,4 +1,9 @@
-import {ClipboardList,UsersRound,ChartScatter,GitCompareArrows} from 'lucide-react'
+import DailyBrief from './DailyBrief'
+import TeamPanel from './TeamPanel'
+import ForecastPlan from './ForecastPlan.tsx'
+import MenuActions from './MenuActions.tsx'
+import OpsReport from './OpsReport'
+import {Sunrise,Compass,CalendarClock,Users,ClipboardList,UsersRound,ChartScatter,GitCompareArrows} from 'lucide-react'
 import {Calculator,Scale,Boxes} from 'lucide-react'
 import {catalog} from './dishCatalog'
 import DishGroups from './DishGroups'
@@ -13,10 +18,10 @@ import {rates,today,start,shift,days,weekday,monday,monthStart,monthEnd,prevMont
 import {Spark,Analysts,Breakdown,ShiftTable,asset} from './FinanceWidgets'
 import './finance.css'
 import './studio.css'
-const labs=['assortment','pricing','traffic','reserves','pnl','ingredients','contribution','scenario','purchases','receipts','glovo','anomalies','engineering','basket','losses','speed']
+const labs=['brief','optimize','ops','forecast','assortment','pricing','traffic','reserves','pnl','ingredients','contribution','scenario','purchases','receipts','glovo','anomalies','engineering','basket','losses','speed']
 const restricted=[...labs,'discounts','expenses']
-const headings={executive:'Аналітика',receipts:'Результат',engineering:'Меню та час',pnl:'Фінанси'}
-const icons={assortment:GitCompareArrows,pricing:ChartScatter,traffic:UsersRound,reserves:ChartSpline,pnl:ChartNoAxesCombined,ingredients:ClipboardList,contribution:Scale,scenario:Calculator,purchases:Boxes,receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
+const headings={brief:'Управління',executive:'Аналітика',receipts:'Результат',engineering:'Меню та час',pnl:'Фінанси'}
+const icons={brief:Sunrise,optimize:Compass,ops:Users,forecast:CalendarClock,assortment:GitCompareArrows,pricing:ChartScatter,traffic:UsersRound,reserves:ChartSpline,pnl:ChartNoAxesCombined,ingredients:ClipboardList,contribution:Scale,scenario:Calculator,purchases:Boxes,receipts:ReceiptText,glovo:Bike,anomalies:ShieldAlert,engineering:Grid2X2,basket:ShoppingBag,losses:LossIcon,speed:Timer,executive:LayoutDashboard,sales:ChartSpline,channels:Waypoints,categories:Layers3,menu:Utensils,daypart:Clock3,weekday:CalendarDays,discounts:BadgePercent,expenses:Wallet}
 function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  return <>{open&&<button className="veil" onClick={close} aria-label="Закрити меню"/>}<aside className={'rail '+(open?'open':'')}>
  <div className="logo"><img src={asset('marmoo_logo.png')} alt="MARMOO"/><button onClick={close} className="mobile"><X size={19}/></button></div>
@@ -25,7 +30,7 @@ function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  const Icon=icons[s]
  return <React.Fragment key={s}>
  {headings[s]&&<small>{headings[s]}</small>}
- {!live&&restricted.includes(s)?<a href={privateUrl+'?view=dashboard_'+s+(['pnl','reserves','traffic','pricing','assortment'].includes(s)?'':params)}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}{section===s&&<ChevronRight size={15}/>}</button>}
+ {!live&&restricted.includes(s)?<a href={privateUrl+'?view=dashboard_'+s+(['brief','optimize','ops','forecast','pnl','reserves','traffic','pricing','assortment'].includes(s)?'':params)}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}<ArrowUpRight size={13}/></a>:<button aria-current={section===s?'page':undefined} onClick={()=>{changeSection(s);close();window.scrollTo(0,0)}}><Icon size={17}/>{s==='pnl'?'Звіт P&L':label}{section===s&&<ChevronRight size={15}/>}</button>}
  </React.Fragment>})}
  <small>Гості</small>
  <a href={path+'?view=dashboard'}><MessageCircle size={17}/>Feedback BI<ArrowUpRight size={13}/></a><a href={path+'?view=dashboard_reviews'}><Star size={17}/>Відгуки<ArrowUpRight size={13}/></a></nav>
@@ -33,7 +38,7 @@ function Sidebar({section,changeSection,live,params,privateUrl,open,close}){
  </aside></>
 }
 
-const sections={executive:'Огляд',sales:'Динаміка',channels:'Канали',traffic:'Трафік і гості',receipts:'Економіка чека',contribution:'Економіка каналів',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',pricing:'Ціни й попит',assortment:'Асортимент',ingredients:'Склад страв',scenario:'Сценарії страв',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',pnl:'Прибутки й витрати · P&L',reserves:'Резерви прибутку',discounts:'Знижки',expenses:'Витрати',purchases:'Закупівлі',losses:'Втрати'}
+const sections={brief:'Щоденний звіт',optimize:'Оптимізація меню',ops:'Робота закладу',forecast:'Прогноз і план',executive:'Огляд',sales:'Динаміка',channels:'Канали',traffic:'Трафік і гості',receipts:'Економіка чека',contribution:'Економіка каналів',glovo:'Glovo',anomalies:'Аномалії',engineering:'Матриця меню',pricing:'Ціни й попит',assortment:'Асортимент',ingredients:'Склад страв',scenario:'Сценарії страв',basket:'Кошик',categories:'Групи страв',menu:'Страви',daypart:'Години',weekday:'Дні тижня',speed:'Сервіс',pnl:'Прибутки й витрати · P&L',reserves:'Резерви прибутку',discounts:'Знижки',expenses:'Витрати',purchases:'Закупівлі',losses:'Втрати'}
 const dimensions={executive:'channel',sales:'date',menu:'dish',categories:'category',channels:'channel',daypart:'hour',weekday:'weekday',discounts:'category',expenses:'date'}
 const titles={channel:'Канали',dish:'Страви',category:'Групи страв',hour:'Години відкриття чека',weekday:'Дні тижня',date:'Періоди'}
 const path='https://adduakiev.github.io/marmoo-fb/'
@@ -87,10 +92,10 @@ function DatesBar({range:r,set,end,compare,setCompare,grain,setGrain,reset}){
 }
 type RecordRow={mix?:number|null;priorMix?:number|null;name:string;now:Stats;before:Stats|null}
 function download(title:string,rows:RecordRow[],cols:Metric[]){
- const quote=(s:string)=>'"'+(/^[=+\-@\t\r]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
+ const quote=(s:string)=>'"'+(/^[=+\-@\t]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
  const withMix=rows[0]?.mix!==undefined
  const values=rows.map(r=>[quote(r.name),...(withMix?[r.mix,r.priorMix].map(v=>v==null?'':v.toFixed(4).replace('.',',')):[]),...cols.flatMap(k=>[r.now[k],r.before?.[k]].map(v=>v==null?'':v.toFixed(4).replace('.',',')))])
- const body=[[quote(title),...(withMix?[quote("Частка виторгу, %"),quote("Частка виторгу в базі, %")]:[]),...cols.flatMap(k=>[quote(labels[k]),quote(labels[k]+' · база')])],...values].map(x=>x.join(';')).join('\r\n')
+ const body=[[quote(title),...(withMix?[quote("Частка виторгу, %"),quote("Частка виторгу в базі, %")]:[]),...cols.flatMap(k=>[quote(labels[k]),quote(labels[k]+' · база')])],...values].map(x=>x.join(';')).join('\n')
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}));a.download='Marmoo-'+title+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
 function Table({title,rows,cols,metric,pick,chronological=false}:{title:string;rows:RecordRow[];cols:Metric[];metric:Metric;pick?:(n:string)=>void;chronological?:boolean}){
@@ -267,20 +272,21 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  const [comparison,setCompare]=useState('auto'),[grain,setGrain]=useState('day')
  const [f,setF]=useState(initial),[metric,setMetric]=useState<Metric>(section==='expenses'?'expense':section==='discounts'?'disc':'net')
  const [data,save]=useState<Data>(null)
- const traffic=section==='traffic'
- const reserves=section==='reserves'||section==='pricing'||section==='assortment'||traffic
+ const brief=section==='brief',forecast=section==='forecast',fixed=brief||forecast
+ const traffic=section==='traffic'||fixed
+ const reserves=section==='reserves'||section==='pricing'||section==='assortment'||section==='ops'||section==='optimize'||traffic
  const pnl=section==='pnl'||reserves
- const range=chosen||(last?pnl?{from:prevMonth(last),to:shift(monthStart(last),-1)}:initialRange(last):null)
+ const range=fixed?{from:max(start,shift(last,brief?-28:-94)),to:last}:chosen||(last?pnl?{from:prevMonth(last),to:shift(monthStart(last),-1)}:initialRange(last):null)
  const advanced=labs.includes(section)
- const ingredients=section==='ingredients'
+ const ingredients=section==='ingredients'||forecast||section==='optimize'
  const purchases=section==='purchases'
  const costs=['contribution','expenses','losses','anomalies','glovo'].includes(section)
  const dim=dimensions[section]
  const allowed=range&&((comparison==='week'&&span(range.from,range.to)>7)||(comparison==='month'&&monthStart(range.from)!==monthStart(range.to)))?'auto':comparison
- const prior=range?compareRange(range,allowed):null
+ const prior=range&&!fixed?compareRange(range,allowed):null
  useEffect(()=>{
   if(!live||!range)return
-  history.replaceState(null,'',location.pathname+'?view=dashboard_'+section+(chosen?'&from='+range.from+'&to='+range.to:''))
+  history.replaceState(null,'',location.pathname+'?view=dashboard_'+section+(chosen&&!fixed?'&from='+range.from+'&to='+range.to:''))
  },[chosen,section,live])
  const previous=prior&&prior.from>=start?prior:null
  const from=previous?.from||range?.from,to=range?.to
@@ -294,7 +300,11 @@ export default function Finance({live=false,route='dashboard_executive',privateU
    }).catch(()=>!stop&&fail(true))
   }else{
    const refreshNow=force.current;force.current=false
-   details(last,{from,to},costs,s=>{if(!stop)report(s)},refreshNow,purchases,ingredients,pnl,reserves,traffic).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
+   const pull=(use:boolean,refresh:boolean)=>details(last,{from,to},costs,s=>{if(!stop)report(s)},refresh,purchases,use,pnl,reserves,traffic)
+   pull(ingredients,refreshNow).catch(e=>{
+    if(!ingredients||!reserves||stop)throw e
+    return pull(false,false)
+   }).then(d=>{if(!stop)save(d)}).catch(()=>!stop&&fail(true))
   }
   return ()=>{stop=true}
  },[last,from,to,costs,refresh,live,purchases,ingredients,pnl,reserves,traffic])
@@ -303,8 +313,8 @@ export default function Finance({live=false,route='dashboard_executive',privateU
   if(!live&&dim!==dimensions[s])setF({...initial,dow:f.dow})
   if(s==='expenses'||costs)setF(initial)
   setMetric(s==='expenses'?'expense':s==='discounts'?'disc':costs||section==='discounts'?'net':metric)
-  setSection(s)
-  history.replaceState(null,'',location.pathname+'?view=dashboard_'+s+(live&&chosen?'&from='+chosen.from+'&to='+chosen.to:''))
+  toggleCalendar(false);setSection(s)
+  history.replaceState(null,'',location.pathname+'?view=dashboard_'+s+(live&&chosen&&!['brief','forecast'].includes(s)?'&from='+chosen.from+'&to='+chosen.to:''))
  }
  const params=range?'&from='+range.from+'&to='+range.to:''
  const retry=()=>{force.current=true;clear();setRaw(null);bump(v=>v+1)}
@@ -318,12 +328,12 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  <div className="dataInfo">{last&&<span>Дані до {short(last)}.{last.slice(0,4)}</span>}
  {live&&source.length>0&&<span> · {source.map(v=>({archive:'Архів',cache:'Кеш',SYRVE:'SYRVE',background:'Фонове оновлення'})[v]).join(' + ')}</span>}
  {!live&&<span> · Розрахункова собівартість</span>}</div></div>
- <div className="actions">{range&&<button aria-expanded={calendar} onClick={()=>toggleCalendar(!calendar)}><CalendarRange size={16}/>{rangeLabel(range)} <ChevronDown size={15}/></button>}
+ <div className="actions">{range&&!fixed&&<button aria-expanded={calendar} onClick={()=>toggleCalendar(!calendar)}><CalendarRange size={16}/>{rangeLabel(range)} <ChevronDown size={15}/></button>}
  {!costs&&!advanced&&<button aria-expanded={filters} onClick={()=>showFilters(!filters)}><SlidersHorizontal size={16}/>Фільтри{active?' · '+active:''}</button>}
  <button onClick={retry} aria-label="Оновити дані" title={live?'Запитати вибрані блоки повторно в SYRVE':'Оновити дані'}><RefreshCw size={16}/></button>
  {!live&&<a href={privateUrl+'?view=dashboard_'+section+params}>Деталі SYRVE ↗</a>}</div></div>
- {range&&calendar&&<div className="panel datepanel"><DatesBar range={range} set={choose} end={last} compare={allowed} setCompare={setCompare} grain={grain} setGrain={setGrain} reset={reset}/></div>}
- {range&&<div className="quick">{[['7 днів',7],['28 днів',28],['90 днів',90]].map(([title,n])=><button key={title} aria-pressed={range.to===last&&range.from===shift(last,1-Number(n))} onClick={()=>{choose({from:max(start,shift(last,1-Number(n))),to:last});setGrain(+n>28?'week':'day')}}>{title}</button>)}
+ {range&&!fixed&&calendar&&<div className="panel datepanel"><DatesBar range={range} set={choose} end={last} compare={allowed} setCompare={setCompare} grain={grain} setGrain={setGrain} reset={reset}/></div>}
+ {range&&!fixed&&<div className="quick">{[['7 днів',7],['28 днів',28],['90 днів',90]].map(([title,n])=><button key={title} aria-pressed={range.to===last&&range.from===shift(last,1-Number(n))} onClick={()=>{choose({from:max(start,shift(last,1-Number(n))),to:last});setGrain(+n>28?'week':'day')}}>{title}</button>)}
  {pnl&&<button aria-pressed={range.from===prevMonth(last)&&range.to===shift(monthStart(last),-1)} onClick={()=>{choose(null);setCompare('auto');setGrain('day')}}>Минулий місяць</button>}
  <button aria-pressed={range.from===monthStart(last)&&range.to===last} onClick={()=>choose({from:monthStart(last),to:last})}>Цей місяць</button>
  <button aria-pressed={range.from===start&&range.to===last} onClick={()=>{choose({from:start,to:last});setGrain('month')}}>Вся історія</button>
@@ -331,12 +341,15 @@ export default function Finance({live=false,route='dashboard_executive',privateU
  {prior&&!previous&&<p className="notice">Повної бази до 18.06.2026 немає. Показано лише вибраний період.</p>}
  {last&&last<shift(today(),-1)&&<p className="notice">Останні закриті дні ще не надійшли. Показано доступну історію.</p>}
  {error?<section className="panel empty">Не вдалося отримати або звірити дані. <button onClick={retry}>Повторити</button></section>:(!live?!raw:!data)?<section className="panel empty" role="status"><i className="pulse"/> Завантажуємо й звіряємо дані SYRVE {progress}</section>:data?.missing.length?<section className="panel empty">Відсутні дні · {data.missing.join(', ')}. Оберіть повний період або <button onClick={retry}>Оновіть звіт</button></section>:
+ brief?<DailyBrief data={data} last={last} go={changeSection}/>:forecast?<ForecastPlan data={data}/>:section==='optimize'?<MenuActions {...{data,range,previous}}/>:section==='ops'?<><TeamPanel {...{data,range,last,refresh}}/><OpsReport {...{data,range,previous}}/></>:
  advanced?<ReportLab key={section} {...{data,section,range,previous,grain,setGrain}}/>:
  <Analysis {...{data,raw,dim,section,range,previous,live,grain,setGrain,f,setF,metric,setMetric,reset,filters,drillDates:choose}}/>}
+ {live&&<nav className="quickMobile" aria-label="Швидка навігація">{['brief','optimize','ops','forecast'].map(s=>{const Icon=icons[s];return <button key={s} aria-current={s===section?'page':undefined} onClick={()=>{changeSection(s);window.scrollTo(0,0)}}><Icon size={18}/>{{brief:'Звіт',optimize:'Меню',ops:'Заклад',forecast:'Прогноз'}[s]}</button>})}</nav>}
  <footer>MARMOO · Олімпійська · обліковий день SYRVE · Київ
  <a href={path+'?view=dashboard_'+(restricted.includes(section)?'executive':section)+'&classic=1'}>Класичний звіт та аналітика гостей ↗</a></footer>
  </div></main>
 }
+
 
 
 

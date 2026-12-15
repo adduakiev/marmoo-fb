@@ -1,0 +1,43 @@
+name: MARMOO warehouse
+on:
+  workflow_dispatch:
+    inputs:
+      backfill:
+        type: boolean
+        default: false
+        description: Load full history
+  schedule:
+    - cron: '17 2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: marmoo-sync
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: marmoo-archive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node --import tsx scripts/finance/warehouse/test.mjs
+      - name: Validate and store
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+          PGUSER: ${{ secrets.PGUSER }}
+          PGDATABASE: ${{ secrets.PGDATABASE }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          PGPORT: ${{ secrets.PGPORT || '5432' }}
+          PGSSLMODE: require
+          MARMOO_BASE_URL: ${{ vars.MARMOO_BASE_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          BACKFILL: ${{ inputs.backfill }}
+        run: |
+          args=()
+          if [[ "$BACKFILL" == "true" ]]; then args+=(--backfill); fi
+          node --import tsx scripts/finance/warehouse/sync.mjs "${args[@]}"
+

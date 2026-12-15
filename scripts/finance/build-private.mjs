@@ -7,7 +7,7 @@ await build({
  define:{'import.meta.env.BASE_URL':JSON.stringify('/'),'process.env.NODE_ENV':JSON.stringify('production')},
  outfile:out+'/board.js',legalComments:'none',charset:'ascii'
 })
-for(const file of ['index.html','vercel.json','api/visits.js','api/pnl.js','api/marmoo.js','api/purchases.js','api/settlement.js','api/ingredients.js'])await copyFile('scripts/finance/'+file,out+'/'+file)
+for(const file of ['index.html','vercel.json','api/night.js','api/team.js','api/visits.js','api/pnl.js','api/marmoo.js','api/purchases.js','api/settlement.js','api/ingredients.js'])await copyFile('scripts/finance/'+file,out+'/'+file)
 await writeFile(out+'/package.json',JSON.stringify({type:'module',private:true,dependencies:{'@vercel/functions':'^3.0.0'}}))
 
 
@@ -34,6 +34,8 @@ for(const [env,target,marker] of [
  const source=await readFile(file,'utf8')
  await writeFile(file,source.replace(marker,()=>JSON.stringify(seed)))
 }
+
+
 
 
 
